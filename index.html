@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>SALAH ALLAM® | VISUALS — Video Editor & Motion</title>
+  <meta name="description" content="SALAH ALLAM® | VISUALS — video editor with 7+ years cutting commercials, events, concerts, short films and music videos. Trusted by 250+ brands." />
+  <meta name="theme-color" content="#070707" />
+  <meta property="og:title" content="SALAH ALLAM® | VISUALS" />
+  <meta property="og:description" content="Turning scrolls into stories that make an impact." />
+  <meta property="og:image" content="assets/og.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <script>document.documentElement.className = "js";</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@800&display=swap&text=%D8%A3%D8%A5%D8%A7%D8%A8%D8%AA%D8%AF%D8%B1%D8%B3%D8%B5%D8%B7%D9%83%D9%84%D9%85%D9%86%D9%87%D9%88%D9%8A" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="is-intro">
+  <a class="skip mono" href="#work">Skip to work</a>
+
+  <!-- INTRO — the 3D edit assembles the logo inside the hero canvas; this layer is the letterbox, HUD and the way in -->
+  <div class="intro" id="intro">
+    <div class="intro__bar intro__bar--t" aria-hidden="true"></div>
+    <div class="intro__bar intro__bar--b" aria-hidden="true"></div>
+    <div class="intro__hud mono" aria-hidden="true">
+      <span><i class="rec"></i> <span id="introTc">00:00:00:00</span></span>
+      <span class="intro__name">SALAH ALLAM® | VISUALS</span>
+      <span id="introSeq">SEQ 01 — Assembling</span>
+    </div>
+    <div class="intro__gate" id="introGate">
+      <button class="intro__enter" id="enterBtn" type="button"><span class="intro__enter-k mono">Click to</span><span class="intro__enter-w">Enter</span></button>
+      <button class="intro__sound mono" id="enterSound" type="button" aria-pressed="true">Sound <b>On</b></button>
+    </div>
+  </div>
+
+  <div class="grain" aria-hidden="true"></div>
+  <div class="spot" id="spot" aria-hidden="true"></div>
+  <div class="cursor" id="cursor" aria-hidden="true"><span class="cursor__label" id="cursorLabel"></span></div>
+  <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
+
+  <!-- HEADER -->
+  <header class="hdr" id="hdr">
+    <a class="hdr__logo" href="#top" aria-label="SALAH ALLAM® | VISUALS — back to top" data-hover>
+      <img src="assets/logo.svg" alt="" width="28" height="30" />
+      <span>SALAH ALLAM<sup>®</sup></span>
+    </a>
+    <div class="hdr__status mono"><span class="rec"></span>Available worldwide — Cairo, EG <span id="clock">--:--</span></div>
+    <nav class="hdr__nav mono" aria-label="Main">
+      <a href="#work" data-scramble data-magnetic>Work</a>
+      <a href="#about" data-scramble data-magnetic>About</a>
+      <a href="#contact" data-scramble data-magnetic>Contact</a>
+    </nav>
+    <button class="snd" id="soundBtn" type="button" aria-pressed="false" aria-label="Sound off" data-magnetic>
+      <span class="snd__bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="snd__t mono" data-scramble>Sound</span>
+    </button>
+    <button class="hdr__menu" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+  </header>
+
+  <div class="mnav" id="mnav">
+    <a href="#work">Work</a><a href="#about">About</a><a href="#contact">Contact</a>
+    <div class="mnav__social mono"><a class="js-ig" href="#" target="_blank" rel="noopener">Instagram</a><a class="js-in" href="#" target="_blank" rel="noopener">LinkedIn</a></div>
+  </div>
+
+  <main>
+    <!-- HERO — pinned: scrolling flies the camera through the logo -->
+    <section class="hero" id="top">
+      <div class="hero__pin" id="heroPin">
+        <canvas class="hero__canvas" id="heroCanvas" aria-label="3D SALAH ALLAM logo built from timeline clips. Drag to spin it, click to cut it."></canvas>
+        <img class="hero__fallback" id="heroFallback" src="assets/logo.svg" alt="" />
+        <div class="hero__ui" id="heroUi">
+          <div class="vf" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <div class="hero__top">
+            <p class="hero__kicker mono">[ Video editor — Motion — Color ]</p>
+            <p class="hero__tag">Turning scrolls into stories<br />that make an impact.</p>
+          </div>
+          <div class="hero__meta mono" aria-hidden="true">
+            <span>REC <b class="rec"></b></span>
+            <span id="heroTc">00:00:00:00</span>
+            <span>4K · 25FPS · ISO 800</span>
+          </div>
+          <div class="hero__bottom mono">
+            <span>| Visuals</span>
+            <span class="hero__hint">Drag the logo · click to cut</span>
+            <a class="scrollcue" href="#reel" data-hover>Scroll to enter <i>↓</i></a>
+            <span>7+ yrs · 250+ brands</span>
+          </div>
+        </div>
+        <h1 class="hero__title" aria-label="SALAH ALLAM® | VISUALS"><span class="split" data-split>SALAH&nbsp;ALLAM</span><sup>®</sup></h1>
+      </div>
+    </section>
+
+    <!-- 01 SHOWREEL — sits right behind the hero: the playhead splits into a gate and the film unrolls behind it -->
+    <section class="reel" id="reel">
+      <div class="sec-head">
+        <span class="mono">01</span><h2 data-words>Showreel <em>2026</em></h2><span class="mono">[ Drag · scrub · J K L ]</span>
+      </div>
+      <div class="strip" id="strip">
+        <div class="strip__rail" aria-hidden="true"></div>
+        <div class="strip__stage" id="stripStage" data-cursor="Drag"></div>
+        <div class="strip__rail" aria-hidden="true"></div>
+      </div>
+      <div class="hud mono" aria-live="off">
+        <span class="hud__rec"><i class="rec"></i> Program</span>
+        <span id="hudShuttle">▶ 1.0×</span>
+        <span id="hudTc">00:00:00:00</span>
+        <span class="hud__keys"><b>J</b> ◀ <b>K</b> ❚❚ <b>L</b> ▶</span>
+      </div>
+    </section>
+
+    <!-- MARQUEE -->
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee__track" id="marquee">
+        <span>Story</span><b>✦</b><span>Emotion</span><b>✦</b><span>Rhythm</span><b>✦</b><span>Tension</span><b>✦</b><span>Impact</span><b>✦</b><span>Feel every cut</span><b>✦</b><span>Cinema</span><b>✦</b>
+      </div>
+    </div>
+
+    <!-- 02 WORK — project bins + a timeline of clips at their real aspect ratio -->
+    <section class="work" id="work">
+      <div class="sec-head">
+        <span class="mono">02</span><h2 data-words>All <em>work</em></h2><span class="mono">[ Pick a bin · drag the row ]</span>
+      </div>
+      <div class="bins">
+        <div class="bins__panel" data-reveal="wipe">
+          <div class="bins__head mono"><span>Project</span><span>Bins</span></div>
+          <div class="bins__list" id="bins" role="tablist" aria-label="Work categories"></div>
+        </div>
+        <div class="bins__view">
+          <div class="bins__bar mono">
+            <span class="bins__name"><i class="rec"></i> <b id="binName">All</b> <small id="binCount"></small></span>
+            <span class="bins__tc" id="binTc">00:00:00:00</span>
+            <div class="bins__nav"><button id="binPrev" type="button" data-magnetic aria-label="Scroll left">←</button><button id="binNext" type="button" data-magnetic aria-label="Scroll right">→</button></div>
+          </div>
+          <div class="cliprow" id="cliprow" data-cursor="Drag"></div>
+          <div class="bins__track"><span id="binProg"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 INSIDE THE CUT — scroll into the monitor, through a red world, and cut back out -->
+    <section class="portal" id="inside" aria-labelledby="insideTitle">
+      <div class="portal__pin" id="portalPin">
+        <div class="portal__intro">
+          <p class="mono portal__k">03 — Inside the cut</p>
+          <h2 class="portal__title" id="insideTitle">Step <em>inside</em><br />the edit.</h2>
+          <p class="portal__p">Keep scrolling and go through the monitor.</p>
+        </div>
+        <div class="portal__monitor" id="portalMonitor" aria-hidden="true">
+          <div class="portal__feed" id="portalFeed"></div>
+          <div class="portal__glass"></div>
+          <div class="portal__hud mono"><span><i class="rec"></i> Program</span><span id="portalTc">00:00:00:00</span></div>
+          <div class="portal__hud portal__hud--b mono"><span>Inside the cut</span><span>Scroll ↓</span></div>
+          <div class="vf vf--sm"><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="portal__world" id="portalWorld">
+          <div class="world__floor" id="worldFloor" aria-hidden="true"></div>
+          <div class="world__cam" id="worldCam">
+            <p class="world__w" data-x="-5" data-y="-4" data-z="-1000">I don’t just cut footage.</p>
+            <p class="world__w" data-x="5" data-y="4" data-z="-2700">I find the <em>rhythm</em>,</p>
+            <p class="world__w" data-x="-5" data-y="4" data-z="-4400">build the <em>tension</em></p>
+            <p class="world__w" data-x="5" data-y="-4" data-z="-6100">and land the <em>moment</em> —</p>
+            <p class="world__w world__w--xl" data-x="0" data-y="0" data-z="-7800">so every second earns the next scroll.</p>
+            <div class="world__w world__stat" data-x="-4" data-y="0" data-z="-9500"><b data-count="7">7</b><sup>+</sup><span class="mono">Years editing</span></div>
+            <div class="world__w world__stat" data-x="4" data-y="0" data-z="-11200"><b data-count="250">250</b><sup>+</sup><span class="mono">Brands trusted</span></div>
+          </div>
+          <div class="world__hud mono" aria-hidden="true"><span><i class="rec"></i> Inside the cut</span><span id="worldTc">00:00:00:00</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 CLIENTS -->
+    <section class="clients" id="clients">
+      <div class="sec-head">
+        <span class="mono">04</span><h2>Trusted <em>by</em></h2><span class="mono">[ 20 of 250+ brands ]</span>
+      </div>
+      <div class="wall" id="wall"></div>
+      <p class="wall__more mono"><span>+ 230 more brands</span><span>Cairo → Worldwide</span></p>
+    </section>
+
+    <!-- 05 ABOUT -->
+    <section class="about" id="about">
+      <div class="sec-head">
+        <span class="mono">05</span><h2 data-words>The editor</h2><span class="mono">[ Come closer ]</span>
+      </div>
+      <div class="about__grid">
+        <div class="about__portrait" id="portraitWrap" data-reveal="wipe">
+          <canvas id="portraitCanvas" role="img" aria-label="Black and white portrait of Salah Allam. Where your cursor passes, ink reveals a red version of him underneath."></canvas>
+          <img id="portraitFallback" src="assets/salah-cutout.webp" alt="Salah Allam" />
+          <div class="vf vf--sm" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <span class="about__label mono">SALAH ALLAM — EDITOR / MOTION</span>
+        </div>
+        <div class="about__copy">
+          <p class="about__lead" data-reveal>Video editor with 7+ years turning raw footage into story-driven content — commercials, social campaigns, events, short films and music videos.</p>
+          <p data-reveal>My craft lives in the details: pacing, sound design and SFX, cinematic color, transitions and visual rhythm. Every brief gets its own language — I adapt the cut to the creative direction, not the other way around.</p>
+          <ul class="skills" data-stagger>
+            <li>Video Editing & Storytelling</li><li>Commercial & Social Content</li><li>Event Editing</li><li>Short Films & Music Videos</li><li>Sound Designer</li><li>Colorist</li><li>Pacing & Visual Rhythm</li><li>Motion-Based Transitions</li>
+          </ul>
+          <p class="mono tools" data-reveal>Tools → Premiere Pro · After Effects</p>
+        </div>
+      </div>
+
+      <!-- Experience shown as an edit timeline -->
+      <div class="tl" id="timeline">
+        <div class="tl__head mono"><span>EXPERIENCE.prproj</span><span>SEQ 01 — 2022 → NOW</span></div>
+        <div class="tl__ruler mono" id="tlRuler"></div>
+        <div class="tl__tracks" id="tlTracks"></div>
+        <div class="tl__playhead" id="tlPlayhead"><span class="mono">NOW</span></div>
+      </div>
+    </section>
+
+    <!-- 06 SERVICES -->
+    <section class="services" id="services">
+      <div class="sec-head">
+        <span class="mono">06</span><h2 data-words>What I do</h2><span class="mono">[ Services ]</span>
+      </div>
+      <ol class="svc">
+        <li data-hover><span class="mono">01</span><h3>Video Editing</h3><p>Commercials, brand films & social cuts built for retention.</p></li>
+        <li data-hover><span class="mono">02</span><h3>Motion & Transitions</h3><p>After Effects motion, kinetic type and seamless transitions.</p></li>
+        <li data-hover><span class="mono">03</span><h3>Colorist</h3><p>Hand-graded cinematic looks that carry the mood of every frame.</p></li>
+        <li data-hover><span class="mono">04</span><h3>Sound Designer</h3><p>Hits, risers, textures and mix — so the edit is felt, not just watched.</p></li>
+        <li data-hover><span class="mono">05</span><h3>On-Set Editing</h3><p>I edit live on location — same-day cuts delivered before the lights go down.</p></li>
+      </ol>
+    </section>
+
+    <!-- 07 CONTACT -->
+    <section class="contact" id="contact">
+      <p class="mono contact__kicker">[ 07 — Contact ]</p>
+      <h2 class="contact__title"><span class="split" data-split>LET'S&nbsp;MAKE</span><br /><span class="split" data-split>IT&nbsp;<em>CUT.</em></span></h2>
+      <div class="contact__row">
+        <a class="btn js-wa" href="#" target="_blank" rel="noopener" data-magnetic>Start a project on WhatsApp →</a>
+        <a class="btn btn--ghost js-igdm" href="#" target="_blank" rel="noopener" data-magnetic>Message me on Instagram ↗</a>
+        <button class="copy" id="copyEmail" type="button" data-magnetic>
+          <span class="copy__email js-email">salahallam2003@gmail.com</span>
+          <span class="copy__state mono" id="copyState">Copy</span>
+        </button>
+      </div>
+      <div class="contact__social mono">
+        <a class="js-ig" href="#" target="_blank" rel="noopener" data-scramble>Instagram ↗</a>
+        <a class="js-in" href="#" target="_blank" rel="noopener" data-scramble>LinkedIn ↗</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="ftr">
+    <div class="ftr__big" aria-hidden="true" data-split>SALAH ALLAM®</div>
+    <div class="ftr__row mono">
+      <span>© <span id="year">2026</span> SALAH ALLAM® | VISUALS</span>
+      <span>Cairo <span id="clock2">--:--</span></span>
+      <button class="ftr__top" id="rewindBtn" type="button" data-scramble>◀◀ Rewind to top</button>
+    </div>
+  </footer>
+
+  <!-- REWIND overlay (back to top) -->
+  <div class="rw" id="rw" aria-hidden="true"><span class="rw__k mono">◀◀ Rewind</span><span class="rw__tc mono" id="rwTc">00:00:00:00</span></div>
+
+  <!-- LIGHTBOX: the clicked card flies here, then the player loads -->
+  <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Video player" hidden>
+    <div class="lb__bar mono">
+      <span id="lbTitle">—</span>
+      <div class="lb__ctrl">
+        <button id="lbPrev" type="button" aria-label="Previous video">←</button>
+        <button id="lbNext" type="button" aria-label="Next video">→</button>
+        <button id="lbClose" type="button" aria-label="Close">Close ✕</button>
+      </div>
+    </div>
+    <div class="lb__stage" id="lbStage">
+      <div class="lb__frame" id="lbFrame"><img class="lb__poster" id="lbPoster" alt="" /><div class="lb__player" id="lbPlayer"></div></div>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/sfx.js"></script>
+  <script src="js/core.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" async onload="window.SA && SA.initSmooth && SA.initSmooth()"></script>
+  <script src="js/sections.js"></script>
+  <script src="assets/img-data.js"></script>
+  <script src="assets/img-alter.js"></script>
+  <script src="js/portrait.js"></script>
+  <script src="js/gl.js"></script>
+</body>
+</html>
