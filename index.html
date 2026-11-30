@@ -22,7 +22,7 @@
       try {
         var d = { id: id, stage: stage, t: Date.now() - t0, y: Math.round(window.scrollY || 0), w: innerWidth, h: innerHeight, dpr: devicePixelRatio,
           res: performance.getEntriesByType ? performance.getEntriesByType("resource").length : -1 };
-        if (stage === "start") d.ua = navigator.userAgent;
+        if (stage === "start") { d.ua = navigator.userAgent; d.q = location.search; }
         for (var k in extra) d[k] = extra[k];
         var body = JSON.stringify(d);
         if (!(navigator.sendBeacon && navigator.sendBeacon("/api/log", body))) fetch("/api/log", { method: "POST", body: body, keepalive: true });

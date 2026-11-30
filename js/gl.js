@@ -211,7 +211,10 @@
   /* ---------------- the scene ---------------- */
   function hero() {
     const canvas = document.getElementById("heroCanvas");
-    const gl = canvas.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: "high-performance" });
+    if (/[?&]nogl/.test(location.search)) throw new Error("switched off for a test");   // temporary diagnostics
+    /* touch screens skip multisampling: it multiplies the canvas's graphics memory and phones have little to spare */
+    const touch = matchMedia("(pointer: coarse)").matches;
+    const gl = canvas.getContext("webgl2", { antialias: !touch, alpha: true, premultipliedAlpha: true, powerPreference: touch ? "default" : "high-performance" });
     if (window.SA_LOG) SA_LOG("hero-webgl", { ok: !!gl, cw: canvas.clientWidth, ch: canvas.clientHeight });   // temporary diagnostics
     if (!gl) throw new Error("no webgl2");
     const chrome = program(gl, CHROME_VS, CHROME_FS), glowP = program(gl, QUAD_VS, GLOW_FS), bgP = program(gl, BG_VS, BG_FS), dustP = program(gl, DUST_VS, DUST_FS);
