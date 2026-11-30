@@ -566,5 +566,9 @@ html.js .split.in .ch,html.js .ftr__big.in .ch{transform:none}
   .grain{inset:-10%}
   html.js [data-reveal=""]{filter:none}
   .dock{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(12,12,12,.94)}
-  .rc{will-change:auto}
+  /* each showreel card is one flat layer (it still sits in 3D on the curve): with preserve-3d its image, mask,
+     label and timecode each became a card-sized layer of their own */
+  .rc{transform-style:flat;will-change:auto}
+  .rc__media{box-shadow:none}
+  .rc__media img{animation:none!important}
 }

@@ -244,6 +244,10 @@
       }
       c.style.transform = `translate3d(${x.toFixed(1)}px,0,${z.toFixed(1)}px) rotateY(${ry.toFixed(2)}deg)`;
       c.style.opacity = o.toFixed(3);
+      /* a card you can't see is hidden outright, so the browser can free its layers (an invisible 3D card still
+         costs graphics memory, and phones close a tab that holds too much) */
+      const hide = o < 0.01;
+      if (c._hid !== hide) { c._hid = hide; c.style.visibility = hide ? "hidden" : ""; }
       c.classList.toggle("center", Math.abs(center) < ws[i] / 2);
       c.classList.toggle("on", i === hovered);
     });
