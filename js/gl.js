@@ -259,7 +259,8 @@
     const DZ = [1.6, -1.0, 2.6, 3.6, 2.2, -0.6, 0.8, 4.4];                 // how far each clip floats toward you as you fly in
     let size = { w: 1, h: 1, dpr: 1 }, asp = 1, mobile = false;
     const resize = () => {
-      const dpr = Math.min(devicePixelRatio || 1, small ? 1.5 : 2);
+      /* phones render at 2× (as sharp as desktop) without multisampling, which costs more memory than the pixels do */
+      const dpr = Math.min(devicePixelRatio || 1, small && !touch ? 1.5 : 2);
       const w = Math.max(1, Math.round(canvas.clientWidth * dpr)), h = Math.max(1, Math.round(canvas.clientHeight * dpr));
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       size = { w, h, dpr }; asp = w / h; mobile = canvas.clientWidth < 700;

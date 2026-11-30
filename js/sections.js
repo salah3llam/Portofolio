@@ -49,8 +49,7 @@
     hTitle.style.visibility = shown ? "" : "hidden";                     // gone once faded, so its big layer is dropped
     hTitle.style.transform = p && shown ? `scale(${zt.toFixed(3)})` : "";
     hTitle.style.opacity = op.toFixed(3);
-    /* the blur only where there's memory to spare: a blurred layer this size is what makes phones struggle */
-    hTitle.style.filter = fine && shown && p > 0.02 ? `blur(${Math.min(18, (zt - 1) * 7).toFixed(1)}px)` : "";
+    hTitle.style.filter = shown && p > 0.02 ? `blur(${Math.min(18, (zt - 1) * 7).toFixed(1)}px)` : "";
     hUi.style.opacity = (1 - smooth(0, 0.3, p)).toFixed(3);
   });
 
@@ -117,10 +116,10 @@
   const reelsIn = root => $$("img[data-reel]", root).forEach(watchReel);
   const unwatchIn = root => reels.forEach((s, img) => { if (root.contains(img)) { reelIO.unobserve(img); reels.delete(img); } });
   /* Every decoded frame costs memory (a 1280×720 frame ≈ 3.7 MB), and iPhones close a tab that holds too many.
-     So: the showreel's cards wait until the hero has opened onto them (they sit underneath it until then), at most a
-     few cards cut at once (2 on touch screens, the ones nearest the middle), and a card that stops goes back to its
-     poster so its frames can be let go. */
-  const MAX_CUTTING = fine ? 8 : 2;
+     So: the showreel's cards wait until the hero has opened onto them (they sit underneath it until then), only the
+     cards on screen cut (up to 8; a phone screen never shows more than about 4, so every visible card still cuts),
+     and a card that stops goes back to its poster so its frames can be let go. */
+  const MAX_CUTTING = fine ? 8 : 4;
   const park = s => {
     if (!s.k && !s.next) return;
     s.k = 0; s.next = null; s.img.src = s.urls[0];
@@ -386,7 +385,6 @@
     if (!tzList) {
       tzList = SA.imgExt === "avif" ? (D.teaser || []) : (D.teaser || []).filter(k => !/-\d$/.test(k));
       if (!tzList.length) tzList = Object.keys(D.posters).slice(0, 8);
-      if (!fine) tzList = tzList.filter((_, i) => i % 3 === 0).slice(0, 16);   // touch screens: fewer distinct shots in memory
     }
     if (!tzNext) return tzPrep();
     if (now < tzAt || !tzNext.ok) return;
@@ -740,12 +738,17 @@
   let scrubbing = false, lastMonth = "";
   const placePlayhead = (date, label) => {
     const lane = $(".tl__lane"); if (!lane) return;
-    const tl = tlEl.getBoundingClientRect(), lr = lane.getBoundingClientRect();
-    ph.style.left = `${lr.left - tl.left + lr.width * pos(date) / 100}px`;
+    const tl = tlEl.getBoundingClientRect(), lr = lane.getBoundingClientRect(), x = lr.left - tl.left + lr.width * pos(date) / 100;
+    ph.style.left = `${x}px`;
+    ph.classList.toggle("end", x > tl.width - 34);                      // at the right edge the label sits left of the line
     phLab.textContent = label;
     tlClips.forEach(c => c.classList.toggle("active", +c.dataset.from <= +date && +date <= +c.dataset.to));
   };
   ph.style.left = "0px";
+  /* a clip too short for its name (on phones) shows the name just before it, in the empty part of its lane */
+  const fitLabels = () => tlClips.forEach(c => { c.classList.remove("out"); c.classList.toggle("out", $("b", c).scrollWidth > c.clientWidth - 16); });
+  fitLabels(); if (document.fonts) document.fonts.ready.then(fitLabels);
+  addEventListener("resize", fitLabels);
   SA.reveal(tlEl);
   new IntersectionObserver((es, o) => es.forEach(e => { if (e.isIntersecting) { placePlayhead(NOW, "NOW"); o.disconnect(); } }), { threshold: 0.3 }).observe(tlEl);
   tlEl.addEventListener("pointermove", e => {

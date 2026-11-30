@@ -386,6 +386,11 @@ html.js .wall.in .tile{opacity:1;rotate:x 0deg}
 .tl__clip.active{background:#5a1610;border-color:var(--red);box-shadow:0 0 24px rgba(255,46,31,.35)}
 .tl__playhead{position:absolute;top:42px;bottom:0;width:2px;background:var(--red);z-index:3;left:var(--tl-lab);transition:left 1.6s var(--e-out)}
 .tl__playhead.scrub{transition:left .12s linear}
+.tl__playhead.end span{left:auto;right:-1px;transform:none}
+/* a clip too short for its name shows it just before the clip, in the empty part of the lane */
+.tl__clip.out{overflow:visible}
+.tl__clip.out b{position:absolute;right:calc(100% + 10px);top:50%;transform:translateY(-50%);white-space:nowrap}
+.tl__clip.out small{display:none}
 .tl__playhead span{position:absolute;top:-1px;left:50%;transform:translateX(-50%);background:var(--red);color:#000;font-size:10px;padding:3px 6px;border-radius:2px}
 
 /* ---------------- 06 SERVICES ---------------- */
@@ -559,16 +564,11 @@ html.js .split.in .ch,html.js .ftr__big.in .ch{transform:none}
   .tl__clip{transform:none}
   .portal__feed img{animation:none;opacity:0}.portal__feed img:first-child{opacity:1}
 }
-/* touch screens (iPhone especially, which closes a tab that uses too much memory): the same look, lighter —
-   the moving film grain is a layer 1.2× the screen instead of 2× (it never moves more than 7% of itself), and
-   reveals and the dock drop their blur */
+/* touch screens (iPhone especially, which closes a tab that uses too much memory): exactly the same look, with
+   less graphics memory behind it — the moving film grain is a layer 1.2× the screen instead of 2× (it never moves
+   more than 7% of itself), and each showreel card is one flat layer (it still sits in 3D on the curve; with
+   preserve-3d its image, mask, label and timecode each became a card-sized layer of their own) */
 @media (hover:none) and (pointer:coarse){
   .grain{inset:-10%}
-  html.js [data-reveal=""]{filter:none}
-  .dock{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(12,12,12,.94)}
-  /* each showreel card is one flat layer (it still sits in 3D on the curve): with preserve-3d its image, mask,
-     label and timecode each became a card-sized layer of their own */
   .rc{transform-style:flat;will-change:auto}
-  .rc__media{box-shadow:none}
-  .rc__media img{animation:none!important}
 }
