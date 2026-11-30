@@ -36,8 +36,9 @@ nothing to install and no build step.
 | `js/gl.js` | WebGL intro, hero flight and playhead portal |
 | `js/portrait.js` | WebGL ink portrait in About |
 | `js/sfx.js` | synthesized sound effects |
-| `assets/posters/` | one cover per video: `<id>.avif` plus a `<id>.jpg` fallback (74 videos) |
-| `assets/frames/` | five frames per video: `<id>-1.avif` … `<id>-5.avif` |
+| `js/perf.js` | speed test, loaded only with `?perf=1` in the address (measures every part of the page on the device) |
+| `assets/posters/` | one cover per video: `<id>.webp` (74 videos), loaded only when you get near it |
+| `assets/frames/` | five frames per video: `<id>-1.webp` … `<id>-5.webp` |
 | `assets/clients/` | client logos as transparent PNGs (shown in white, sizes evened out automatically) |
 | `assets/img-data.js`, `assets/img-alter.js` | the portrait and its "other" version, embedded as data |
 | `assets/salah-cutout.webp` | portrait shown when WebGL isn't available |

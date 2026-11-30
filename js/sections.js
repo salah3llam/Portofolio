@@ -12,6 +12,7 @@
   const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
   const visible = (el, margin = "120px") => { const s = { on: false }; new IntersectionObserver(es => (s.on = es[0].isIntersecting), { rootMargin: margin }).observe(el); return s; };
   const imgReady = root => $$("img", root).forEach(img => { const done = () => img.classList.add("ready"); img.complete && img.naturalWidth ? done() : img.addEventListener("load", done, { once: true }); });
+  const setText = (el, s) => { if (el._t !== s) el.textContent = el._t = s; };   // only touch the text when it changes
 
   /* ---------- fit one-line display type to the width ---------- */
   const fitEls = $$(".hero__title, .ftr__big");
@@ -116,7 +117,15 @@
     loadImg(e.target);
   }), { rootMargin: "100% 50%" });
   const lazyIn = root => $$("img[data-v]", root).forEach(img => lazyIO.observe(img));
-  SA.tick(() => { if (pendingReel.size && (SA.heroP || 0) >= 0.3) [...pendingReel].forEach(loadImg); });
+  /* …and then one at a time, the card nearest the middle of the strip first, so their decodes don't all land on the
+     same frame of the flight */
+  let reelNextAt = 0, reelDist = null;
+  SA.tick(now => {
+    if (!pendingReel.size || (SA.heroP || 0) < 0.3 || now < reelNextAt) return;
+    let best = null, bd = Infinity;
+    pendingReel.forEach(img => { const d = reelDist ? reelDist(img) : 0; if (d < bd) { bd = d; best = img; } });
+    loadImg(best); reelNextAt = now + 60;
+  });
   const FR = D.frames || {};
   const reels = new Map();
   const reelIO = new IntersectionObserver(es => es.forEach(e => { const s = reels.get(e.target); if (s) s.on = e.isIntersecting; }), { rootMargin: "80px" });
@@ -176,7 +185,8 @@
      ===================================================================== */
   const reelItems = [];
   D.categories.forEach(c => c.ids.slice(0, ["events", "products", "teasers"].includes(c.key) ? 3 : 2).forEach((id, i) => reelItems.push({ id, cat: c, n: i + 1 })));
-  const stage = $("#stripStage"), strip = $("#strip"), rails = $$(".strip__rail");
+  const stage = $("#stripStage"), strip = $("#strip"), rails = $$(".strip__rail").map(r => { r.innerHTML = "<i></i>"; return r.firstChild; });
+  let railX = -1;
   /* the strip shows every clip as a 3:4 frame (the player opens at the real aspect ratio) */
   const STRIP_AR = 3 / 4;
   stage.innerHTML = reelItems.map((it, i) => {
@@ -234,6 +244,10 @@
     total = x;
   };
   measureStrip(); addEventListener("sa:measure", measureStrip);
+  reelDist = img => {                                                    // how far a card is from the middle of the strip
+    const i = +img.closest(".rc").dataset.i, x = ((xs[i] + off + maxW) % total + total) % total - maxW;
+    return Math.abs(x + ws[i] / 2 - stageW / 2);
+  };
   SA.tick(now => {
     if (!stripVis.on) return;
     let tgt = BASE * shuttle;
@@ -257,16 +271,17 @@
       /* a card you can't see is hidden outright, so the browser can free its layers (an invisible 3D card still
          costs graphics memory, and phones close a tab that holds too much) */
       const hide = o < 0.01;
-      if (c._hid !== hide) { c._hid = hide; c.style.visibility = hide ? "hidden" : ""; }
+      if (c._hid !== hide) { c._hid = hide; c.style.visibility = hide ? "hidden" : "visible"; }
       c.classList.toggle("center", Math.abs(center) < ws[i] / 2);
       c.classList.toggle("on", i === hovered);
     });
     stage.classList.toggle("has-hover", hovered >= 0 && !dragS);
     stage.style.transform = `rotateX(${(-tiltX * 4).toFixed(2)}deg) rotateY(${(tiltY * 5).toFixed(2)}deg)`;
-    rails.forEach(r => (r.style.backgroundPositionX = off.toFixed(0) + "px"));
+    const rx = ((Math.round(off) % 36) + 36) % 36;                     // the holes repeat every 36px
+    if (rx !== railX) { railX = rx; rails.forEach(r => (r.style.transform = `translate3d(${rx}px,0,0)`)); }
     const sp = -vel / -BASE;
-    hudS.textContent = Math.abs(vel) < 0.05 ? "❚❚ Pause" : `${sp >= 0 ? "▶" : "◀"} ${Math.abs(sp).toFixed(1)}×`;
-    hudTc.textContent = tc(Math.abs(off) / 3);
+    setText(hudS, Math.abs(vel) < 0.05 ? "❚❚ Pause" : `${sp >= 0 ? "▶" : "◀"} ${Math.abs(sp).toFixed(1)}×`);
+    setText(hudTc, tc(Math.abs(off) / 3));
   });
 
   /* the showreel waits right behind the hero: the playhead splits into a gate of light, and the film unrolls
@@ -309,9 +324,10 @@
     imgReady(row);
     lazyIn(row);
     row.scrollLeft = 0;
+    updateRow();
+    $$(".clip.far", row).forEach(c => (c.style.animationName = "none"));   // only the clips you can see fly in
     row.classList.remove("enter"); void row.offsetWidth; row.classList.add("enter");
     if (withSound) sfx("whoosh", 1);
-    updateRow();
   }
   binsEl.addEventListener("click", e => { const b = e.target.closest(".bin"); if (b && !b.classList.contains("on")) renderBin(b.dataset.k, true); });
   let rd = null, rowV = 0;
@@ -334,15 +350,25 @@
   row.addEventListener("click", e => { if (e.detail === 0 || e.pointerType === "touch") { const c = e.target.closest(".clip"); if (c) SA.openVideo(current, +c.dataset.i, $(".clip__media", c)); } });
   $("#binPrev").addEventListener("click", () => { row.scrollBy({ left: -row.clientWidth * 0.8, behavior: "smooth" }); sfx("whoosh", -1); });
   $("#binNext").addEventListener("click", () => { row.scrollBy({ left: row.clientWidth * 0.8, behavior: "smooth" }); sfx("whoosh", 1); });
+  /* the clips curve away as they move off-centre. Only the clips in view (or next to it) sit in 3D; the rest lie flat
+     (.far) until the row brings them near, a few hundred pixels before they show — a clip in 3D is a graphics layer
+     of its own, and a bin of 74 in 3D held most of the page's memory */
+  const thaw = new Set();
   function updateRow() {
     const max = row.scrollWidth - row.clientWidth, p = max > 0 ? row.scrollLeft / max : 0;
     binProg.style.transform = `scaleX(${Math.max(0.04, p)})`;
-    binTc.textContent = tc(row.scrollLeft / 4);
-    const r = row.getBoundingClientRect();
-    $$(".clip", row).forEach(c => {
-      const cr = c.getBoundingClientRect(); const t = ((cr.left + cr.width / 2) - (r.left + r.width / 2)) / r.width;
-      c.style.setProperty("--ry", `${(-t * 10).toFixed(2)}deg`);
+    setText(binTc, tc(row.scrollLeft / 4));
+    const r = row.getBoundingClientRect(), clips = $$(".clip", row);
+    const ts = clips.map(c => { const cr = c.getBoundingClientRect(); return ((cr.left + cr.width / 2) - (r.left + r.width / 2)) / r.width; });   // read all, then write
+    clips.forEach((c, i) => {
+      const t = ts[i], far = Math.abs(t) > 1.5;
+      if (far !== c._far) {
+        c._far = far; c.classList.toggle("far", far);
+        if (!far) { c.style.transition = "none"; thaw.add(c); }          // straight into its tilt, no easing in from flat
+      }
+      if (!far) c.style.setProperty("--ry", `${(-t * 10).toFixed(2)}deg`);
     });
+    if (thaw.size) requestAnimationFrame(() => { thaw.forEach(c => (c.style.transition = "")); thaw.clear(); });
   }
   row.addEventListener("scroll", () => requestAnimationFrame(updateRow), { passive: true });
   addEventListener("resize", updateRow);
@@ -379,6 +405,9 @@
     return { chars, num, a, b: el.lastElementChild };
   };
   const words = $$(".world__w", world).map(el => Object.assign({ el, x: +el.dataset.x, y: +el.dataset.y, z: +el.dataset.z, n: -1, cut: false }, reduced ? { chars: [] } : splitTyping(el)));
+  floor.innerHTML = `<i class="world__grid"></i>`;                       // the grid moves as one layer (see .world__grid)
+  const grid = floor.firstChild;
+  let gridY = -1;
   /* the monitor plays a teaser: fast cuts through the best shots of the work, in a rhythm that builds and breathes.
      Real frames, each decoded before it cuts in; it only runs while the monitor is on screen */
   feed.innerHTML = `<img alt="" decoding="async" /><i class="portal__flash"></i>`;
@@ -435,7 +464,10 @@
     let iL = Math.max(0, L), iT = Math.max(0, T), iR = Math.max(0, vw - (L + mr.w * s)), iB = Math.max(0, vh - (T + mr.h * s));
     if (out > 0) { const half = vw / 2 - 1; iL = lerp(0, half, out); iR = lerp(0, half, out); iT = iB = 0; }
     world.style.clipPath = `inset(${iT.toFixed(1)}px ${iR.toFixed(1)}px ${iB.toFixed(1)}px ${iL.toFixed(1)}px round ${((1 - enter) * 8).toFixed(1)}px)`;
-    world.style.opacity = (smooth(0.12, 0.5, enter) * (1 - smooth(0.92, 1, out))).toFixed(3);
+    const wo = smooth(0.12, 0.5, enter) * (1 - smooth(0.92, 1, out));
+    world.style.opacity = wo.toFixed(3);
+    const wShow = wo > 0.001;                                            // hidden while it can't be seen, so its layers are let go
+    if (wShow !== world._show) { world._show = wShow; world.style.visibility = wShow ? "visible" : "hidden"; }
     world.classList.toggle("is-cutting", out > 0 && out < 1);
     teaser(now, enter < 0.98);
     if (out > 0.35 && SA.showClients) SA.showClients();                // the red world closes onto "Trusted by"
@@ -445,7 +477,7 @@
     words.forEach(w => {
       const rel = w.z + camZ;
       const on = rel > -1060 && rel < 250;
-      w.el.style.visibility = on ? "visible" : "hidden";
+      w.el.style.visibility = on ? "inherit" : "hidden";                // inherit: hidden along with the world
       if (!on) return;
       w.el.style.transform = `translate3d(calc(-50% + ${w.x}vw), calc(-50% + ${w.y}vh), ${rel.toFixed(0)}px)`;
       w.el.style.opacity = (1 - smooth(120, 240, rel)).toFixed(3);
@@ -475,8 +507,9 @@
         w.b.style.transform = `translate3d(${(ck * 10).toFixed(2)}vw,${(ck * 0.25).toFixed(3)}em,0)`;
       } else if (w.cut) { w.cut = false; w.el.classList.remove("is-cut"); w.a.style.transform = w.b.style.transform = ""; }
     });
-    floor.style.backgroundPosition = `0 ${(camZ * 0.35).toFixed(0)}px`;
-    pTc.textContent = tc(p * 900); wTc.textContent = tc(inside * 1500);
+    const gy = Math.round(camZ * 0.35) % 90;                             // the grid repeats every 90px
+    if (gy !== gridY) { gridY = gy; grid.style.transform = `translate3d(0,${gy}px,0)`; }
+    setText(pTc, tc(p * 900)); setText(wTc, tc(inside * 1500));
     /* sound marks the doorways (both directions) */
     if (!crossedIn && enter > 0.55) { crossedIn = true; sfx("portalIn"); }
     else if (crossedIn && enter < 0.45) { crossedIn = false; sfx("portalOut"); }
@@ -520,12 +553,16 @@
   /* the logos load only when the clients section is about a screen and a half away (not with the page) */
   let logosNear = false; const logoQueue = [];
   new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); logosNear = true; logoQueue.splice(0).forEach(go => go()); } }, { rootMargin: "150% 0px" }).observe(clientsSec);
+  /* a logo is decoded off the main thread, then measured and placed — two a frame, so 36 arriving together (that
+     happens while you travel through the portal) don't stall a frame */
+  const logoReady = [];
+  SA.tick(() => { for (let k = 0; k < 2 && logoReady.length; k++) logoReady.shift()(); });
   const loadLogo = (c, done) => {
     if (c.logo === false) return;
     const tryExt = exts => {
       if (!exts.length) return;
       const img = new Image(); img.alt = c.name; img.decoding = "async"; img.draggable = false;
-      img.onload = () => done(img);
+      img.onload = () => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => logoReady.push(() => done(img)));
       img.onerror = () => tryExt(exts.slice(1));
       img.src = `assets/clients/${c.slug}.${exts[0]}`;
     };

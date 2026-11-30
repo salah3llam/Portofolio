@@ -17,6 +17,9 @@ html.smooth-on,html.smooth-on body{height:auto}
 html.smooth-on{scroll-behavior:auto}
 .lenis.lenis-stopped{overflow:hidden}
 body{background:var(--bg);color:var(--fg);font-family:var(--disp);font-variation-settings:"wdth" 100;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-x:hidden}
+/* nothing may make the page wider than the screen (a phone lets a wider page slide sideways): the page clips anything
+   that sticks out at the sides. `clip` (not `hidden`) on the body keeps the pinned scenes (position:sticky) working */
+@supports (overflow-x:clip){html{overflow-x:hidden}body{overflow-x:clip}}
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 img{display:block;max-width:100%}
@@ -168,9 +171,11 @@ section{position:relative;scroll-margin-top:70px}
 /* the showreel sits right behind the hero (under it): the playhead opens into a gate and it is already there */
 @media (prefers-reduced-motion:no-preference){html.js:not(.no-webgl) .reel{margin-top:-100vh;margin-top:-100svh}}
 .strip{position:relative;perspective:1500px;perspective-origin:50% 40%}
-.strip__rail{height:22px;background-image:repeating-linear-gradient(90deg,transparent 0 10px,#151515 10px 26px,transparent 26px 36px);background-size:36px 12px;background-repeat:repeat-x;background-position-y:center;opacity:.9}
+.strip__rail{position:relative;height:22px;overflow:hidden;opacity:.9}
+/* the sprocket holes run by moving one layer (one hole wider than the rail), not by repainting the rail every frame */
+.strip__rail i{position:absolute;top:0;bottom:0;left:-36px;right:0;background-image:repeating-linear-gradient(90deg,transparent 0 10px,#151515 10px 26px,transparent 26px 36px);background-size:36px 12px;background-repeat:repeat-x;background-position-y:center;will-change:transform}
 .strip__stage{position:relative;height:clamp(360px,62vh,660px);margin:10px 0;transform-style:preserve-3d;touch-action:pan-y;user-select:none;will-change:transform}
-.rc{position:absolute;top:0;left:0;height:100%;aspect-ratio:9/16;transform-style:preserve-3d;transition:filter .4s;will-change:transform,opacity;outline:none}
+.rc{position:absolute;top:0;left:0;height:100%;aspect-ratio:9/16;transform-style:preserve-3d;transition:filter .4s;will-change:transform,opacity;outline:none;visibility:hidden}   /* sections.js shows each card once it is placed on the strip */
 .rc__media{position:absolute;inset:0;border-radius:6px;overflow:hidden;background:var(--c,#111);box-shadow:0 30px 60px -30px rgba(0,0,0,.9);transition:box-shadow .4s}
 .rc__media img{width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.05);transition:opacity .7s,transform .9s var(--e-out);pointer-events:none}
 .rc__media img.ready{opacity:1;transform:none}
@@ -178,7 +183,7 @@ section{position:relative;scroll-margin-top:70px}
 /* clips play as cuts: each new shot pushes in a touch (the separate `scale` property stacks with the hover transforms) */
 @keyframes shotA{from{scale:1.07}to{scale:1}}
 @keyframes shotB{from{scale:1.07}to{scale:1}}
-.rc__media img,.clip__media img{animation:none 1.3s cubic-bezier(.2,.7,.2,1) both}
+.rc__media img,.clip__media img{animation:none 1.3s cubic-bezier(.2,.7,.2,1) backwards}
 .rc__media::after{content:"";position:absolute;inset:0;border:1px solid rgba(255,255,255,.07);border-radius:6px;pointer-events:none;transition:border-color .3s}
 .rc__tag{position:absolute;left:0;right:0;bottom:-30px;display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}
 .rc__tag b{color:var(--red);font-weight:500}
@@ -223,10 +228,22 @@ section{position:relative;scroll-margin-top:70px}
 .cliprow.dragging{scroll-snap-type:none}
 .cliprow.dragging .clip{transition:transform .1s}
 .clip{position:relative;flex:none;height:clamp(260px,46vh,420px);aspect-ratio:9/16;border-radius:6px;overflow:hidden;background:var(--c,#0f0f0f);scroll-snap-align:start;transform:perspective(900px) rotateY(calc(var(--ry,0deg) + var(--hy,0deg))) rotateX(var(--hx,0deg));transition:transform .5s var(--e-out),box-shadow .4s}
-.cliprow.enter .clip{animation:clipIn .8s var(--e-out) both;animation-delay:var(--d)}
+/* a clip far outside the row's view lies flat (sections.js toggles .far as the row scrolls): every clip in 3D is a
+   graphics layer of its own, and a whole bin of them in 3D held most of the page's memory */
+.clip.far{transform:none;transition:none}
+/* …and for that to hold, the row keeps its clips to itself (otherwise the scroller gives every clip its own clipping
+   and scrolling layers), each clip keeps its labels to itself, and the clips in 3D draw above the flat ones (anything
+   drawn after a 3D layer is assumed to overlap it and gets a layer of its own too) */
+.cliprow{isolation:isolate}
+.clip{isolation:isolate}
+.clip:not(.far){z-index:1}
+/* the clips fly in when a bin opens; only the first dozen can be on screen then, so only they animate ("backwards":
+   once landed they keep no animation, which would keep each one a layer of its own) */
+.cliprow.enter .clip{animation:clipIn .8s var(--e-out) backwards;animation-delay:var(--d)}
+.cliprow.enter .clip:nth-child(n+13){animation:none}
 @keyframes clipIn{from{opacity:0;translate:70px 0;rotate:y -16deg}}
 .clip__media{position:absolute;inset:0;overflow:hidden}
-.clip__media img{width:100%;height:100%;object-fit:cover;opacity:0;transform:translate3d(var(--mx,0),var(--my,0),0) scale(1.1);transition:opacity .7s,transform .7s var(--e-out);pointer-events:none}
+.clip__media img{width:100%;height:100%;object-fit:cover;opacity:0;transform:translate(var(--mx,0),var(--my,0)) scale(1.1);transition:opacity .7s,transform .7s var(--e-out);pointer-events:none}
 .clip__media img.ready{opacity:1}
 .clip__tc{position:absolute;top:8px;left:8px;z-index:2;font-size:10px;background:rgba(0,0,0,.65);padding:3px 6px;border-radius:3px}
 .clip__meta{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;justify-content:space-between;padding:10px;font-size:10px;background:linear-gradient(transparent,rgba(0,0,0,.85));opacity:0;transform:translateY(8px);transition:opacity .3s,transform .35s var(--e-out)}
@@ -251,8 +268,8 @@ section{position:relative;scroll-margin-top:70px}
 .portal__p{margin-top:22px;color:#b9b7b1;font-size:clamp(15px,1.2vw,18px);line-height:1.5;max-width:340px}
 .portal__monitor{position:absolute;right:calc(var(--pad) + 3vw);top:50%;width:min(46vw,860px);margin-top:calc(min(46vw,860px) * -0.28125);aspect-ratio:16/9;border-radius:8px;background:#000;box-shadow:0 0 0 1px #2a2a2a,0 60px 120px -40px rgba(255,46,31,.35),0 30px 80px -30px #000;transform-origin:50% 50%;will-change:transform;overflow:hidden;z-index:2}
 .portal__feed{position:absolute;inset:0}
-.portal__feed img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:none .9s cubic-bezier(.2,.7,.2,1) both}
-.portal__flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;animation:none .16s linear both}
+.portal__feed img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:none .9s cubic-bezier(.2,.7,.2,1) backwards}
+.portal__flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;animation:none .16s linear backwards}
 @keyframes tzFlashA{0%{opacity:.5}100%{opacity:0}}
 @keyframes tzFlashB{0%{opacity:.5}100%{opacity:0}}
 .portal__glass{position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.08),transparent 35%),repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px);pointer-events:none}
@@ -260,11 +277,14 @@ section{position:relative;scroll-margin-top:70px}
 .portal__hud span{display:flex;align-items:center;gap:6px}
 .portal__hud--b{top:auto;bottom:12px}
 #portalTc{font-variant-numeric:tabular-nums;color:var(--red)}
-.portal__world{position:absolute;inset:0;z-index:4;color:#0a0a0a;background:radial-gradient(120% 90% at 50% 42%,#ff3d2e 0%,#e61f0f 48%,#6d0b03 100%);perspective:900px;perspective-origin:50% 50%;opacity:0;clip-path:inset(50%);pointer-events:none;overflow:hidden}
+.portal__world{position:absolute;inset:0;z-index:4;color:#0a0a0a;background:radial-gradient(120% 90% at 50% 42%,#ff3d2e 0%,#e61f0f 48%,#6d0b03 100%);perspective:900px;perspective-origin:50% 50%;opacity:0;clip-path:inset(50%);pointer-events:none;overflow:hidden;visibility:hidden}   /* shown by sections.js only while you can see it: its big floor layers cost memory */
 .portal__world::after{content:"";position:absolute;inset:0;background:radial-gradient(70% 60% at 50% 50%,transparent 40%,rgba(0,0,0,.35));pointer-events:none}
 .portal__world.is-cutting{background:var(--red)}
 .portal__world.is-cutting .world__w,.portal__world.is-cutting .world__floor,.portal__world.is-cutting .world__hud{visibility:hidden}
-.world__floor{position:absolute;left:-60%;right:-60%;bottom:-2%;height:130%;transform-origin:50% 100%;transform:rotateX(84deg);background-image:linear-gradient(rgba(0,0,0,.42) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.42) 1px,transparent 1px);background-size:90px 90px;-webkit-mask-image:linear-gradient(to top,#000,transparent 70%);mask-image:linear-gradient(to top,#000,transparent 70%)}
+.world__floor{position:absolute;left:-60%;right:-60%;bottom:-2%;height:130%;transform-origin:50% 100%;transform:rotateX(84deg);-webkit-mask-image:linear-gradient(to top,#000,transparent 70%);mask-image:linear-gradient(to top,#000,transparent 70%)}
+/* the grid slides toward you by moving one layer, not by repainting the whole floor every frame: it is one cell taller
+   than the floor and never moves more than a cell, so it always covers it */
+.world__grid{position:absolute;left:0;right:0;top:-90px;bottom:0;background-image:linear-gradient(rgba(0,0,0,.42) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.42) 1px,transparent 1px);background-size:90px 90px;will-change:transform}
 .world__w{position:absolute;left:50%;top:50%;margin:0;width:min(72vw,1150px);text-align:center;font-weight:900;font-variation-settings:"wdth" 100;font-size:clamp(40px,6.4vw,120px);line-height:.92;letter-spacing:-.04em;text-transform:uppercase;opacity:0;visibility:hidden;backface-visibility:hidden}
 .world__w em{color:#fff}
 .world__w--xl{white-space:normal;width:min(82vw,1250px);text-align:center;font-size:clamp(44px,7.6vw,146px)}
@@ -292,14 +312,14 @@ section{position:relative;scroll-margin-top:70px}
 .no-js .portal__pin,.portal.is-static .portal__pin{position:relative;height:auto;padding:clamp(80px,12vw,160px) var(--pad);perspective:none}
 .no-js .portal__intro,.portal.is-static .portal__intro{position:relative;top:auto;left:auto;width:auto;margin:0 0 40px;opacity:1!important;transform:none!important}
 .no-js .portal__monitor,.portal.is-static .portal__monitor{display:none}
-.no-js .portal__world,.portal.is-static .portal__world{position:relative;opacity:1!important;clip-path:none!important;padding:clamp(40px,6vw,80px) var(--pad);border-radius:8px}
+.no-js .portal__world,.portal.is-static .portal__world{position:relative;opacity:1!important;visibility:visible!important;clip-path:none!important;padding:clamp(40px,6vw,80px) var(--pad);border-radius:8px}
 .no-js .world__floor,.portal.is-static .world__floor{display:none}
 .no-js .world__w,.portal.is-static .world__w{position:relative;left:auto;top:auto;opacity:1!important;visibility:visible!important;transform:none!important;white-space:normal;margin-bottom:24px;font-size:clamp(30px,6vw,64px)}
 .no-js .world__stat b,.portal.is-static .world__stat b{font-size:clamp(70px,12vw,140px)}
 .no-js .world__hud,.portal.is-static .world__hud{position:relative;top:auto;left:auto;right:auto;margin-bottom:30px}
 
 /* ---------------- 04 CLIENTS ---------------- */
-.clients{position:relative;z-index:1;padding:clamp(80px,10vw,140px) 0;border-top:1px solid var(--line)}
+.clients{position:relative;z-index:1;padding:clamp(80px,10vw,140px) 0;border-top:1px solid var(--line);overflow-x:clip}   /* the outer ring of logos swings past the screen's edges */
 /* the clients sit right behind the end of the portal: the red world closes onto them */
 @media (prefers-reduced-motion:no-preference){html.js .clients{margin-top:-100vh;margin-top:-100svh}}
 .wall{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--line);margin:0 var(--pad);border:1px solid var(--line);perspective:1400px}

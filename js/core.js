@@ -124,7 +124,7 @@
   let entered = false, ready = false, started = false;
   SA.lock(true);
   const t0 = performance.now();
-  const stopIntroTc = SA.tick(now => { introTc.textContent = tc((now - t0) / 40); });
+  const stopIntroTc = SA.tick(now => { const s = tc((now - t0) / 40); if (s !== introTc._t) introTc.textContent = introTc._t = s; });
   SA.enter = withSound => {
     if (entered) return; entered = true;
     if (window.SA_LOG) SA_LOG("site-open");                            // temporary diagnostics
@@ -334,7 +334,7 @@
     const y = scroll.y, p = clamp(y / scroll.max);
     fill.style.transform = `scaleX(${p})`;
     head.style.left = `${p * 100}%`;
-    dTc.textContent = tc(y / 6);
+    const ts = tc(y / 6); if (ts !== dTc._t) dTc.textContent = dTc._t = ts;   // only when the frame number changes
     dock.classList.toggle("show", y > innerHeight * 0.6 && entered);
     let cur = 0;
     marks.forEach((m, i) => { if (SA.range(m.el).top <= y + innerHeight * 0.45) cur = i; });
