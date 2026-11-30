@@ -130,6 +130,7 @@
   const stopIntroTc = SA.tick(now => { introTc.textContent = tc((now - t0) / 40); });
   SA.enter = withSound => {
     if (entered) return; entered = true;
+    if (window.SA_LOG) SA_LOG("site-open");                            // temporary diagnostics
     try { sessionStorage.setItem("sa-seen", "1"); } catch (e) {}
     if (withSound != null && SA.sfx) SA.sfx.set(withSound);
     sfx("hit", 0.35);                                        // after the title hit: just air and a low settle
@@ -142,6 +143,7 @@
   };
   const start = withSound => {
     if (started) return; started = true; SA.introStarted = true;
+    if (window.SA_LOG) SA_LOG("enter-tapped");                         // temporary diagnostics
     if (withSound != null && SA.sfx) SA.sfx.set(withSound);
     document.body.classList.remove("is-gate");
     introSeq.textContent = "SEQ 01 — Assembling";

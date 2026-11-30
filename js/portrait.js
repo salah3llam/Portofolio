@@ -184,6 +184,7 @@
 
   function init(img, alt) {
     const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, preserveDrawingBuffer: false });
+    if (window.SA_LOG) SA_LOG("portrait-webgl", { ok: !!gl });   // temporary diagnostics
     if (!gl) return fail("no webgl2");
     const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
     const vs = sh(gl.VERTEX_SHADER, VS);

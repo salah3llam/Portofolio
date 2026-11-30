@@ -12,6 +12,34 @@
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
   <script>document.documentElement.className = "js";</script>
+  <script>
+  /* TEMPORARY iPhone diagnostics, only with ?diag=1 in the address: every 1.5 s the page reports how far it got
+     (stage, section, scroll, resources, errors) to /api/log, so a crash shows where it stopped. Delete when solved. */
+  (function () {
+    if (!/[?&]diag/.test(location.search)) return;
+    var id = Math.random().toString(36).slice(2, 7), t0 = Date.now(), n = 0;
+    function send(stage, extra) {
+      try {
+        var d = { id: id, stage: stage, t: Date.now() - t0, y: Math.round(window.scrollY || 0), w: innerWidth, h: innerHeight, dpr: devicePixelRatio,
+          res: performance.getEntriesByType ? performance.getEntriesByType("resource").length : -1 };
+        if (stage === "start") d.ua = navigator.userAgent;
+        for (var k in extra) d[k] = extra[k];
+        var body = JSON.stringify(d);
+        if (!(navigator.sendBeacon && navigator.sendBeacon("/api/log", body))) fetch("/api/log", { method: "POST", body: body, keepalive: true });
+      } catch (e) {}
+    }
+    window.SA_LOG = send;
+    send("start");
+    addEventListener("error", function (e) { send("error", { msg: String(e.message).slice(0, 300), src: String(e.filename || "").split("/").pop(), line: e.lineno }); });
+    addEventListener("unhandledrejection", function (e) { send("rejection", { msg: String(e.reason).slice(0, 300) }); });
+    addEventListener("load", function () { send("load"); });
+    addEventListener("pagehide", function () { send("pagehide"); });
+    setInterval(function () {
+      var el = document.elementFromPoint(innerWidth / 2, innerHeight / 2), sec = el && el.closest ? el.closest("section[id]") : null;
+      send("beat", { n: ++n, sec: sec ? sec.id : "(" + (document.body ? document.body.className : "") + ")" });
+    }, 1500);
+  })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
