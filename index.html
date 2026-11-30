@@ -215,7 +215,7 @@
       <div class="about__grid">
         <div class="about__portrait" id="portraitWrap" data-reveal="wipe">
           <canvas id="portraitCanvas" role="img" aria-label="Black and white portrait of Salah Allam. Where your cursor passes, ink reveals a red version of him underneath."></canvas>
-          <img id="portraitFallback" src="assets/salah-cutout.webp" alt="Salah Allam" />
+          <img id="portraitFallback" src="assets/salah-cutout.webp" alt="Salah Allam" loading="lazy" decoding="async" />
           <div class="vf vf--sm" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
           <span class="about__label mono">SALAH ALLAM — EDITOR / MOTION</span>
         </div>
@@ -303,8 +303,6 @@
   <script src="js/core.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" async onload="window.SA && SA.initSmooth && SA.initSmooth()"></script>
   <script src="js/sections.js"></script>
-  <script src="assets/img-data.js"></script>
-  <script src="assets/img-alter.js"></script>
   <script src="js/portrait.js"></script>
   <script src="js/gl.js"></script>
 </body>

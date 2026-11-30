@@ -355,14 +355,19 @@
     window.SA_portrait = { tune: T, redraw: () => kick(400) };
   }
 
-  const src = window.SA_IMG && window.SA_IMG.cutout, altSrc = window.SA_IMG && window.SA_IMG.alter;
-  if (!src) return fail("no image data");
   if (/[?&]noportrait/.test(location.search)) return fail("switched off for a test");   // temporary diagnostics
   const load = s => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = s; });
-  /* nothing is built until the portrait is about a screen away: its WebGL context and two 1100×1639 images would
-     otherwise sit in memory from the first second (phones close a tab that holds too much) */
-  const start = () => Promise.all([load(src), altSrc ? load(altSrc).catch(() => null) : null])
-    .then(([img, alt]) => { try { init(img, alt); } catch (e) { fail(e); } }, () => fail("image failed"));
+  const script = s => new Promise((res, rej) => { const el = document.createElement("script"); el.src = s; el.onload = res; el.onerror = rej; document.head.appendChild(el); });
+  /* nothing is fetched or built until the portrait is about a screen away: the two photos (their data files), the
+     WebGL context and the textures would otherwise sit in memory from the first second */
+  const start = () => (window.SA_IMG ? Promise.resolve() : script("assets/img-data.js"))
+    .then(() => (window.SA_IMG && !window.SA_IMG.alter ? script("assets/img-alter.js").catch(() => null) : null))
+    .then(() => {
+      const src = window.SA_IMG && window.SA_IMG.cutout, altSrc = window.SA_IMG && window.SA_IMG.alter;
+      if (!src) return fail("no image data");
+      return Promise.all([load(src), altSrc ? load(altSrc).catch(() => null) : null])
+        .then(([img, alt]) => { try { init(img, alt); } catch (e) { fail(e); } }, () => fail("image failed"));
+    }, () => fail("image data failed"));
   if (!("IntersectionObserver" in window)) start();
   else new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); start(); } }, { rootMargin: "120% 0px" }).observe(wrap);
 })();

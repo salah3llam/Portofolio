@@ -99,21 +99,36 @@
      CLIPS THAT PLAY AS CUTS — each card cuts between a few real frames of its own video, like an edit.
      Only cards on screen run, and every next shot is decoded before it is cut in, so nothing stutters.
      ===================================================================== */
-  let extReady = false;
-  const imgAttr = id => (extReady ? `src="${D.poster(id)}"` : `data-v="${id}"`);   // the src waits for the AVIF check
+  /* Images load only when you get near them, so opening the site loads almost nothing: every poster starts as
+     data-v="<id>" with no src and gets one when it is about a screen away. The showreel sits under the hero, so
+     its posters also wait until the hero is a third of the way open (before that they'd all count as on screen). */
+  const imgAttr = id => `data-v="${id}"`;
+  const pendingReel = new Set();
+  const loadImg = img => {
+    if (!img.dataset.v) return;
+    img.src = D.poster(img.dataset.v); img.removeAttribute("data-v");
+    lazyIO.unobserve(img); pendingReel.delete(img);
+    if (img.dataset.reel) watchReel(img);
+  };
+  const lazyIO = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    if (e.target.closest("#reel") && (SA.heroP || 0) < 0.3) { pendingReel.add(e.target); return; }
+    loadImg(e.target);
+  }), { rootMargin: "100% 50%" });
+  const lazyIn = root => $$("img[data-v]", root).forEach(img => lazyIO.observe(img));
+  SA.tick(() => { if (pendingReel.size && (SA.heroP || 0) >= 0.3) [...pendingReel].forEach(loadImg); });
   const FR = D.frames || {};
   const reels = new Map();
   const reelIO = new IntersectionObserver(es => es.forEach(e => { const s = reels.get(e.target); if (s) s.on = e.isIntersecting; }), { rootMargin: "80px" });
   const watchReel = img => {
     const id = img.dataset.reel;
-    if (reduced || !FR[id] || SA.imgExt !== "avif" || reels.has(img)) return;
+    if (reduced || !FR[id] || reels.has(img)) return;
     const tcEl = img.closest(".rc,.clip")?.querySelector(".rc__tc,.clip__tc");
     reels.set(img, { img, tcEl, tc0: tcEl ? tcEl.textContent : "", k: 0, at: performance.now() + 500 + Math.random() * 1500, next: null, on: false,
       inReel: !!img.closest("#reel"),
       urls: [D.poster(id)].concat(FR[id].map((_, n) => D.frame(id, n + 1))), times: [null].concat(FR[id]) });
     reelIO.observe(img);
   };
-  const reelsIn = root => $$("img[data-reel]", root).forEach(watchReel);
   const unwatchIn = root => reels.forEach((s, img) => { if (root.contains(img)) { reelIO.unobserve(img); reels.delete(img); } });
   /* Every decoded frame costs memory (a 1280×720 frame ≈ 3.7 MB), and iPhones close a tab that holds too many.
      So: the showreel's cards wait until the hero has opened onto them (they sit underneath it until then), only the
@@ -153,11 +168,7 @@
       s.at = now + 780 + Math.random() * 420;
     });
   });
-  SA.avif.then(ok => {
-    SA.imgExt = ok ? "avif" : "jpg"; extReady = true;
-    $$("img[data-v]").forEach(img => { img.src = D.poster(img.dataset.v); img.removeAttribute("data-v"); });
-    reelsIn(document);
-  });
+  Promise.resolve().then(() => lazyIn(document));                        // once every section below has built its cards
 
   /* =====================================================================
      01 SHOWREEL — endless curved film strip (posters; the player opens on click)
@@ -288,7 +299,7 @@
     binCount.textContent = `${current.length} clips`;
     row.innerHTML = current.map((it, i) => {
       const m = meta(it.id);
-      return `<article class="clip" data-i="${i}" style="aspect-ratio:${m[0]}/${m[1]};--c:${m[2]};--d:${Math.min(i, 9) * 45}ms">
+      return `<article class="clip" data-i="${i}" style="aspect-ratio:${m[0]}/${m[1]};--ar:${(m[0] / m[1]).toFixed(4)};--c:${m[2]};--d:${Math.min(i, 9) * 45}ms">
         <div class="clip__media"><img ${imgAttr(it.id)} data-reel="${it.id}" alt="" width="${m[0]}" height="${m[1]}" loading="lazy" decoding="async" draggable="false" /></div>
         <span class="clip__tc mono">${tc(i * 25 * 9 + 50)}</span>
         <div class="clip__meta mono"><span>${it.cat.label}</span><b>${it.cat.code}-${pad2(it.n)}</b></div>
@@ -296,7 +307,7 @@
       </article>`;
     }).join("");
     imgReady(row);
-    if (extReady) reelsIn(row);
+    lazyIn(row);
     row.scrollLeft = 0;
     row.classList.remove("enter"); void row.offsetWidth; row.classList.add("enter");
     if (withSound) sfx("whoosh", 1);
@@ -381,9 +392,9 @@
     (im.decode ? im.decode() : Promise.resolve()).then(() => (nx.ok = true), () => (nx.ok = true));
   };
   const teaser = (now, on) => {
-    if (!on || !extReady) return;
+    if (!on) return;
     if (!tzList) {
-      tzList = SA.imgExt === "avif" ? (D.teaser || []) : (D.teaser || []).filter(k => !/-\d$/.test(k));
+      tzList = D.teaser || [];
       if (!tzList.length) tzList = Object.keys(D.posters).slice(0, 8);
     }
     if (!tzNext) return tzPrep();
@@ -402,7 +413,7 @@
   SA.tick(now => {
     const isStatic = reduced;
     if (isStatic !== wasStatic) { portal.classList.toggle("is-static", isStatic); wasStatic = isStatic; }
-    if (isStatic) { if (!feedImg.src && extReady) feedImg.src = shotUrl((D.teaser || [Object.keys(D.posters)[0]])[0]); return; }
+    if (isStatic) { if (!feedImg.src) feedImg.src = shotUrl((D.teaser || [Object.keys(D.posters)[0]])[0]); return; }
     if (!portalVis.on) return;
     const p = clamp((scroll.y - pR.top) / Math.max(1, pR.h - innerHeight));
     const vw = pin.clientWidth, vh = pin.clientHeight;
@@ -506,6 +517,9 @@
     const h = Math.min(Math.sqrt(area / r), 0.36);                         // tall marks stop here
     return Math.min(h * r, 0.74);                                           // wide marks stop at 74% of the width
   };
+  /* the logos load only when the clients section is about a screen and a half away (not with the page) */
+  let logosNear = false; const logoQueue = [];
+  new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); logosNear = true; logoQueue.splice(0).forEach(go => go()); } }, { rootMargin: "150% 0px" }).observe(clientsSec);
   const loadLogo = (c, done) => {
     if (c.logo === false) return;
     const tryExt = exts => {
@@ -515,7 +529,8 @@
       img.onerror = () => tryExt(exts.slice(1));
       img.src = `assets/clients/${c.slug}.${exts[0]}`;
     };
-    tryExt(["png", "svg"]);
+    const go = () => tryExt(["png", "svg"]);
+    if (logosNear) go(); else logoQueue.push(go);
   };
   /* "Trusted by" types itself as the portal closes onto it */
   const cTitle = $(".clients h2"), cChars = [];

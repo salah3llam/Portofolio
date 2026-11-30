@@ -528,7 +528,9 @@ html.js .split.in .ch,html.js .ftr__big.in .ch{transform:none}
   .bin .bin__code{display:none}.bin.on::before{display:none}.bin.on{border-color:var(--red)}
   .bin__label{font-size:13px}
   .bins__nav{display:none}
-  .clip{height:56vh}
+  /* phones: every clip fits the screen at its real shape — tall clips take the height, wide ones the width */
+  .cliprow{align-items:center}
+  .clip{height:auto;width:min(86vw,calc(min(52svh,460px) * var(--ar,.5625)))}
   .portal{height:465vh}
   .portal__intro{top:13%;margin-top:0;width:auto;right:var(--pad)}
   .portal__monitor{left:var(--pad);right:var(--pad);width:auto;top:auto;bottom:15%;margin-top:0}

@@ -57,10 +57,6 @@
 
   /* cached document positions, so nothing reads layout every frame */
   const ranges = new Map();
-  /* AVIF (sharper and lighter images) when the browser can show it; posters fall back to JPEG */
-  SA.imgExt = "";
-  /* ?noavif = temporary test switch: JPEG posters, no AVIF at all */
-  SA.avif = /[?&]noavif/.test(location.search) ? Promise.resolve(false) : new Promise(res => { const i = new Image(); i.onload = () => res(i.naturalWidth > 0); i.onerror = () => res(false); i.src = "data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAAD5bWV0YQAAAAAAAAAvaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAFBpY3R1cmVIYW5kbGVyAAAAAA5waXRtAAAAAAABAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAASEAAAAdAAAAKGlpbmYAAAAAAAEAAAAaaW5mZQIAAAAAAQAAYXYwMUNvbG9yAAAAAGppcHJwAAAAS2lwY28AAAAUaXNwZQAAAAAAAAAQAAAAEAAAABBwaXhpAAAAAAMICAgAAAAMYXYxQ4EADAAAAAATY29scm5jbHgAAgACAAIAAAAAF2lwbWEAAAAAAAAAAQABBAECgwQAAAAlbWRhdAoKAgAABUz/xq+QBDIPEACXgBBAggAAEABcExAp"; });
 
   SA.range = el => {
     if (!ranges.has(el)) ranges.set(el, { top: 0, h: 1 });
