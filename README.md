@@ -1,94 +1,86 @@
-# SALAH ALLAM® | VISUALS — Portfolio
+# SALAH ALLAM® | VISUALS
 
-موقع ستاتيك (HTML / CSS / JS + WebGL) — مفيش build ولا npm. ارفع الفولدر زي ما هو.
+The portfolio website of **Salah Allam**, video editor and motion designer based in Cairo.
+A cinematic single page built with plain HTML, CSS and JavaScript plus custom WebGL: no framework,
+nothing to install and no build step.
 
-## الملفات
+![SALAH ALLAM® | VISUALS](assets/og.jpg)
+
+**العربي:** دليل التعديل والرفع ← [README.ar.md](README.ar.md)
+
+## What's inside
+
+- **Intro**: a "Click to Enter" gate (it also unlocks sound), then the logo is cut and reassembled on a 3D edit timeline.
+- **Hero**: scrolling flies the camera through a star field and the pieces of the S into the red playhead,
+  which opens as a rift onto the showreel.
+- **Showreel and work**: every card cuts between five real frames of its video; the Adobe player only loads
+  when a video is opened, so the page stays light.
+- **Inside the cut**: a monitor plays a fast-cut teaser, then you dive into a red world where lines type
+  themselves and get cut.
+- **Trusted by**: client logos orbit the title on two tilted 3D rings, biggest names first.
+- **About**: a black-and-white portrait; the cursor turns it to ink that reveals a second version underneath.
+- **Sound**: every effect is synthesized live with the Web Audio API (no audio files). Toggle it with the
+  Sound button or the `M` key.
+- Smooth scrolling (Lenis) on desktop, native scrolling on phones, and `prefers-reduced-motion` switches the
+  big motion off.
+
+## Files
+
+| Path | What it is |
+|---|---|
+| `index.html` | the page |
+| `styles.css` | all styles; colour and type tokens sit at the top |
+| `js/data.js` | **the content**: videos, categories, clients, contact links |
+| `js/core.js` | main loop, smooth scroll, intro, cursor, header, navigation dock, video player |
+| `js/sections.js` | the sections: showreel, work, Inside the cut, clients orbit, experience, services, contact, rewind |
+| `js/gl.js` | WebGL intro, hero flight and playhead portal |
+| `js/portrait.js` | WebGL ink portrait in About |
+| `js/sfx.js` | synthesized sound effects |
+| `assets/posters/` | one cover per video: `<id>.avif` plus a `<id>.jpg` fallback (74 videos) |
+| `assets/frames/` | five frames per video: `<id>-1.avif` … `<id>-5.avif` |
+| `assets/clients/` | client logos as transparent PNGs (shown in white, sizes evened out automatically) |
+| `assets/img-data.js`, `assets/img-alter.js` | the portrait and its "other" version, embedded as data |
+| `assets/salah-cutout.webp` | portrait shown when WebGL isn't available |
+| `assets/logo.svg` | logo and favicon |
+| `assets/og.jpg` | link-preview image (1200×630) |
+| `README.md`, `README.ar.md` | this file and the Arabic guide |
+| `LICENSE` | all rights reserved |
+| `.gitignore`, `.nojekyll` | keep macOS files out of git; let GitHub Pages serve every file as is |
+
+## Run it locally
+
+Any static web server works, for example:
+
+```bash
+python3 -m http.server 8080
 ```
-index.html          الصفحة
-styles.css          كل الستايل (الألوان والخطوط والحركة في أول الملف)
-js/data.js          ← الفيديوهات والتصنيفات والعملاء والإيميل والسوشيال (عدّل من هنا)
-js/sfx.js           المؤثرات الصوتية (متولّدة جوه المتصفح — مفيش ولا ملف صوت)
-js/core.js          اللوب الواحد للحركة، الاسكرول الناعم، الانترو، الكيرسور، الهيدر، تايم لاين التنقل، مشغّل الفيديو
-js/sections.js      كل سكشن: الشوريل، الشغل، "Inside the cut"، العملاء، الخبرة، الخدمات، التواصل، الـ Rewind
-js/gl.js            الـ 3D: الانترو (اللوجو بيتقطّع ويتجمّع على تايم لاين) + الطيران في الفضاء بين قطع الـS لحد البلاي هيد اللي بيتفتح portal
-js/portrait.js      صورتك في About: أبيض وأسود، والماوس بيحوّلها حبر بيكشف النسخة التانية منك تحتها، والكليك بيعمل possession للوش كله
-assets/posters/     صورة غلاف لكل فيديو: <id>.avif (جودة عالية وحجم صغير) + <id>.jpg للمتصفحات القديمة
-assets/frames/      5 لقطات حقيقية من كل فيديو (<id>-1..5.avif) — الكروت بتقطّع بينها كأنها فيديو
-assets/clients/     لوجوهات العملاء (PNG أو SVG بخلفية شفافة — الموقع بيبيّضها وبيظبط حجمها لوحده)
-assets/img-data.js  صورتك مدمجة علشان portrait.js يشتغل حتى من غير سيرفر
-assets/img-alter.js النسخة التانية منك (عينين بيضا) اللي تحت الحبر — لتغييرها: نفس الكادر بالظبط، وابعتها
-```
 
-## الرفع
-**على GitHub** — الأسهل بـ GitHub Desktop، لأن الموقع فيه حوالي 570 ملف وموقع GitHub نفسه بياخد 100 ملف بس في المرة:
-1. نزّل GitHub Desktop (desktop.github.com) وسجّل دخول بحسابك.
-2. File → Add Local Repository → اختار الفولدر ده → هيقولك إنه مش repository، دوس "create a repository" → Create Repository.
-3. Publish repository (لو عايزه يبقى public شيل علامة "Keep this code private") → Publish.
+Then open http://localhost:8080.
 
-**علشان يبقى أونلاين** (اختار واحدة، ومن غير أي إعدادات لأن مفيش build):
-- Vercel أو Cloudflare Pages أو Netlify: Import من GitHub → اختار الـ repository → Deploy.
-- أو GitHub Pages: في الـ repository → Settings → Pages → Branch: `main` و `/ (root)` → Save.
+## Deploy
 
-**من غير GitHub خالص:** افتح https://app.netlify.com/drop واسحب الفولدر كله.
+There is no build step and nothing to configure.
 
-**بعد ما يبقى ليك لينك أو دومين:** في `index.html` غيّر `content="assets/og.jpg"` للينك الكامل
-(مثلًا `https://salahallam.com/assets/og.jpg`) علشان الصورة تظهر لما حد يبعت اللينك على واتساب أو فيسبوك.
+- **Vercel, Netlify or Cloudflare Pages**: import this repository with the framework preset set to "None" (or
+  "Other") and the output directory set to the root.
+- **GitHub Pages**: Settings → Pages → Branch `main`, folder `/ (root)`.
 
-## الانترو
-- أول زيارة: بوابة "Click to Enter" (ومعاها اختيار الصوت) على فضاء فاضي. الضغطة بتشغّل الصوت وبتبدأ التايم لاين:
-  التراكات بتترسم، الكليبات بتنزل، البلاي هيد بيعدّي، والكليبات بتتقطّع وتركّب اللوجو، كل ده بصوت هادي، وبعدين الموقع بيفتح لوحده.
-  (البوابة الأول لأن المتصفحات مش بتسمح بأي صوت قبل أول ضغطة.)
-- الزيارات اللي بعدها في نفس الجلسة: الانترو بيبقى سريع ومن غير بوابة.
+Once the site has its address, change `og:image` in `index.html` to the full URL (for example
+`https://salahallam.com/assets/og.jpg`) so WhatsApp and social link previews show the image.
 
-## الصوت
-- كله متولّد في المتصفح بلغة التريلرات: whoosh عميق من هوا متفلتر بيعدّي من جنب لجنب، sub bass بيهبط، impacts عميقة،
-  وreverse swell، جوه أوضة كبيرة — من غير أي نغمة بتطلع وتنزل (دي اللي بتخلّي الصوت يبان كرتون).
-- الانترو: rumble غامق بيفتح بالراحة، كل مكعب داخل على whoosh عميق وبيهبط بـ thump، whoosh طويل مع البلاي هيد،
-  القطع بتتشد للنص، وفي الآخر impact bass كبير بذيل طويل.
-- الكليك على صورتك: طقطقتين مع الوميض وبعدين hit غامق ومرعب.
-- الطيران لجوه الخط: whoosh عميق ومستمر ماشي مع الاسكرول (بيعلى وانت بتعمل swipe وبيهدى لما تقف)، ونَفَس هوا لما البوابة تتفتح.
-- باقي الموقع: تكّة عند الوقوف، قطع عند الضغط، whoosh في التنقل، البورتال، كتابة خفيفة، و rewind.
-- زرار Sound في الهيدر (أو حرف M) بيشغّل ويقفل، والاختيار بيتحفظ.
+## Editing
 
-## إضافة / تعديل فيديوهات
-1. في `js/data.js` كل تصنيف فيه `ids` — دي أكواد مشغّل Adobe (الجزء اللي بعد `/ccv/` في لينك الـ embed).
-2. لكل فيديو جديد: صورة غلاف في `assets/posters/` (avif + jpg، الضلع الصغير 720px)، و5 لقطات في `assets/frames/`
-   وأوقاتها في `frames` جوه `data.js` (أسهل حاجة: ابعتلي كود الفيديو وأنا أطلّعها من الفيديو نفسه بجودة 1080p).
-3. (اختياري) زوّد مقاسها ولونها في `posters` جوه `data.js` بالشكل `"id":[عرض,طول,"#لون"]` — من غيرها الكارت بيتعامل كـ 9:16.
-المشغّل نفسه مش بيتحمّل غير لما حد يدوس على الفيديو، علشان الموقع يفضل خفيف.
+- Videos, clients, email, WhatsApp and Instagram: `js/data.js`.
+- A new client: save a transparent logo as `assets/clients/<slug>.png` and add a line to `clients`
+  (the list order is the display order; the first 12 ride the inner ring).
+- Brand colour and fonts: the top of `styles.css` (`--red`, `--bg`, `--fg`).
 
-الكود اللي مكتوب على كل كارت = كود التصنيف + ترتيبه في `ids` (مثلًا `PRD-07` = سابع فيديو في products).
-علشان تغيّر صورة: طلّع فريم من البريمير (Export Frame) فيه البراند واضح وفي نص الكادر، وسمّيه بالكود.
-ترتيب `ids` هو ترتيب الظهور، فالفيديوهات الأهم تتحط الأول.
+## Credits
 
-## الشوريل
-- الشوريل قاعد ورا الهيرو على طول: مع الاسكرول الكاميرا بتطير لقدام في الفضاء وسط النجوم وبين قطع الـS،
-  لحد البلاي هيد الأحمر؛ الخط بيولّع وبيتشق portal بحواف نور، والشوريل بيبان جواه والفيلم بيتفرد.
-- كل كارت بيقطّع بين لقطات حقيقية من نفس الفيديو كل ثانية تقريبًا (بس الكروت اللي على الشاشة).
-- بياخد أول 2–3 فيديوهات من كل تصنيف، وبيقص كل صورة 3:4 من النص.
-- التحكم: سحب، الوقوف عليه يهدّيه، أطراف الشاشة بتسرّعه، و J / K / L زي البريمير.
+Fonts: Archivo, JetBrains Mono and Noto Kufi Arabic (Google Fonts). Smooth scrolling:
+[Lenis](https://github.com/darkroomengineering/lenis) 1.1.20 via jsDelivr. Video playback: Adobe Creative Cloud embeds.
 
-## Inside the cut
-- الشاشة قبل الدخول بتعرض teaser: قطعات سريعة (حوالي 17 ثانية) من أقوى لقطات أفلامك العرض، بإيقاع بيسرع وبيهدى.
-  الترتيب في `teaser` جوه `data.js` ("id-n" = لقطة n من الفيديو، "id" = البوستر).
-- الخروج: العالم الأحمر بيقفل على "Trusted by" على طول؛ العنوان بيتكتب والبراندات بتطلع من العمق وتلف حواليه (شوف «العملاء»).
-كل جملة بتبان كـ cursor بعيد، بتكتب نفسها حرف حرف وهي جاية ناحيتك (الأرقام بتعدّ لحد قيمتها)،
-وبعدين بتتقطع نصين وهي معدّية. لتغيير الكلام: `.world__w` في `index.html`.
+## License
 
-## العملاء (Trusted by)
-- البراندات بتلف حوالين "TRUSTED BY" في حلقتين مايلين 3D: أول 12 في الحلقة اللي جوه، والباقي في اللي برا (أبطأ).
-  اللوجو اللي بيعدّي قدّام بيولّع أحمر واسمه بيظهر تحت. الوقوف بالماوس على لوجو بيوقّف حلقته، والسحب (أو الاسكرول) بيلفّها.
-- لما البورتال يقفل، البراندات بتطلع من العمق بالترتيب، الأشهر الأول.
-- الترتيب = ترتيب `clients` في `js/data.js` (دلوقتي: العالمية، بعدها الأسامي الكبيرة في مصر، وبعدها المحلية).
-- براند جديد: حط اللوجو في `assets/clients/<slug>.png` (أي لون، بخلفية شفافة) وزوّد سطر في `clients`.
-  الموقع بيقيس كل لوجو مالي قد إيه من مساحته وبيديله حجم يخلّي كل البراندات ليها نفس الوزن.
-  `logo: false` = يظهر الاسم مكتوب بدل اللوجو.
-- لو الجهاز عامل "تقليل الحركة" البراندات بتظهر في جريد ثابت بدل الحلقات.
-
-## الاسكرول الناعم
-بيستخدم Lenis (حوالي 4KB من jsDelivr) على الكمبيوتر بس. لو مااتحمّلش الموقع بيشتغل عادي بالاسكرول الطبيعي.
-على الموبايل الاسكرول طبيعي. ولو الجهاز عامل "تقليل الحركة" (reduced motion) كل الحركات الكبيرة بتقف والمحتوى بيظهر ثابت.
-
-## الألوان والخطوط
-في أول `styles.css`: `--red` لون البراند، `--bg` الخلفية، `--fg` النص.
-الخطوط: Archivo (العناوين) + JetBrains Mono (التفاصيل) من Google Fonts.
+© 2026 Salah Allam. All rights reserved; see [LICENSE](LICENSE). Client names and logos belong to their
+owners and appear only as a record of past work.
