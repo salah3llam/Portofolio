@@ -45,10 +45,12 @@
     if (p >= 1 && hero._p === 1) return;
     hero._p = p;
     /* the title sits between you and the logo: as you fly in it grows past you from the vanishing point and blurs */
-    const zt = 1 / Math.max(0.18, 1 - 1.25 * p);
-    hTitle.style.transform = p ? `scale(${zt.toFixed(3)})` : "";
-    hTitle.style.opacity = (1 - smooth(0.1, 0.5, p)).toFixed(3);
-    hTitle.style.filter = p > 0.02 ? `blur(${Math.min(18, (zt - 1) * 7).toFixed(1)}px)` : "";
+    const zt = 1 / Math.max(0.18, 1 - 1.25 * p), op = 1 - smooth(0.1, 0.5, p), shown = op > 0.001;
+    hTitle.style.visibility = shown ? "" : "hidden";                     // gone once faded, so its big layer is dropped
+    hTitle.style.transform = p && shown ? `scale(${zt.toFixed(3)})` : "";
+    hTitle.style.opacity = op.toFixed(3);
+    /* the blur only where there's memory to spare: a blurred layer this size is what makes phones struggle */
+    hTitle.style.filter = fine && shown && p > 0.02 ? `blur(${Math.min(18, (zt - 1) * 7).toFixed(1)}px)` : "";
     hUi.style.opacity = (1 - smooth(0, 0.3, p)).toFixed(3);
   });
 
@@ -108,15 +110,36 @@
     if (reduced || !FR[id] || SA.imgExt !== "avif" || reels.has(img)) return;
     const tcEl = img.closest(".rc,.clip")?.querySelector(".rc__tc,.clip__tc");
     reels.set(img, { img, tcEl, tc0: tcEl ? tcEl.textContent : "", k: 0, at: performance.now() + 500 + Math.random() * 1500, next: null, on: false,
+      inReel: !!img.closest("#reel"),
       urls: [D.poster(id)].concat(FR[id].map((_, n) => D.frame(id, n + 1))), times: [null].concat(FR[id]) });
     reelIO.observe(img);
   };
   const reelsIn = root => $$("img[data-reel]", root).forEach(watchReel);
   const unwatchIn = root => reels.forEach((s, img) => { if (root.contains(img)) { reelIO.unobserve(img); reels.delete(img); } });
+  /* Every decoded frame costs memory (a 1280×720 frame ≈ 3.7 MB), and iPhones close a tab that holds too many.
+     So: the showreel's cards wait until the hero has opened onto them (they sit underneath it until then), at most a
+     few cards cut at once (2 on touch screens, the ones nearest the middle), and a card that stops goes back to its
+     poster so its frames can be let go. */
+  const MAX_CUTTING = fine ? 8 : 2;
+  const park = s => {
+    if (!s.k && !s.next) return;
+    s.k = 0; s.next = null; s.img.src = s.urls[0];
+    if (s.tcEl) s.tcEl.textContent = s.tc0;
+    s.at = performance.now() + 600;
+  };
   SA.tick(now => {
     if (!reels.size || document.hidden) return;
-    reels.forEach(s => {
-      if (!s.on) return;
+    const heroOpen = (SA.heroP || 0) > 0.85;
+    let live = [];
+    reels.forEach(s => { if (s.on && (heroOpen || !s.inReel)) live.push(s); else park(s); });
+    if (live.length > MAX_CUTTING) {
+      const cx = innerWidth / 2, cy = innerHeight / 2;
+      live.forEach(s => { const r = s.img.getBoundingClientRect(); s.d = Math.hypot(r.left + r.width / 2 - cx, r.top + r.height / 2 - cy); });
+      live.sort((a, b) => a.d - b.d);
+      live.slice(MAX_CUTTING).forEach(park);
+      live = live.slice(0, MAX_CUTTING);
+    }
+    live.forEach(s => {
       if (!s.next) {                                                      // decode the next shot ahead of the cut
         const nx = s.next = { k: (s.k + 1) % s.urls.length, ok: false }, im = new Image();
         im.decoding = "async"; im.src = s.urls[nx.k];
@@ -356,7 +379,11 @@
   };
   const teaser = (now, on) => {
     if (!on || !extReady) return;
-    if (!tzList) { tzList = SA.imgExt === "avif" ? (D.teaser || []) : (D.teaser || []).filter(k => !/-\d$/.test(k)); if (!tzList.length) tzList = Object.keys(D.posters).slice(0, 8); }
+    if (!tzList) {
+      tzList = SA.imgExt === "avif" ? (D.teaser || []) : (D.teaser || []).filter(k => !/-\d$/.test(k));
+      if (!tzList.length) tzList = Object.keys(D.posters).slice(0, 8);
+      if (!fine) tzList = tzList.filter((_, i) => i % 3 === 0).slice(0, 16);   // touch screens: fewer distinct shots in memory
+    }
     if (!tzNext) return tzPrep();
     if (now < tzAt || !tzNext.ok) return;
     tzI = tzNext.k; feedImg.src = shotUrl(tzList[tzI]);
