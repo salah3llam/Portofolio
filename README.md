@@ -39,7 +39,7 @@ nothing to install and no build step.
 | `js/perf.js` | speed test, loaded only with `?perf=1` in the address (measures every part of the page on the device) |
 | `assets/posters/` | one cover per video: `<id>.webp` (74 videos), loaded only when you get near it |
 | `assets/frames/` | five frames per video: `<id>-1.webp` … `<id>-5.webp` |
-| `assets/clients/` | client logos as transparent PNGs (shown in white, sizes evened out automatically) |
+| `assets/clients/` | client logos as white, transparent PNGs (sizes evened out automatically) |
 | `assets/img-data.js`, `assets/img-alter.js` | the portrait and its "other" version, embedded as data |
 | `assets/salah-cutout.webp` | portrait shown when WebGL isn't available |
 | `assets/logo.svg` | logo and favicon |
@@ -72,7 +72,7 @@ Once the site has its address, change `og:image` in `index.html` to the full URL
 ## Editing
 
 - Videos, clients, email, WhatsApp and Instagram: `js/data.js`.
-- A new client: save a transparent logo as `assets/clients/<slug>.png` and add a line to `clients`
+- A new client: save the logo in white on transparent as `assets/clients/<slug>.png` (the site doesn't recolour it) and add a line to `clients`
   (the list order is the display order; the first 12 ride the inner ring).
 - Brand colour and fonts: the top of `styles.css` (`--red`, `--bg`, `--fg`).
 

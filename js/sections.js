@@ -330,8 +330,8 @@
     if (withSound) sfx("whoosh", 1);
   }
   binsEl.addEventListener("click", e => { const b = e.target.closest(".bin"); if (b && !b.classList.contains("on")) renderBin(b.dataset.k, true); });
-  let rd = null, rowV = 0;
-  row.addEventListener("pointerdown", e => { if (e.pointerType === "touch") return; rd = { x: e.clientX, last: e.clientX, moved: 0 }; row.setPointerCapture(e.pointerId); row.classList.add("dragging"); rowV = 0; });
+  let rd = null, rowV = 0, rowPointer = "";
+  row.addEventListener("pointerdown", e => { rowPointer = e.pointerType; if (e.pointerType === "touch") return; rd = { x: e.clientX, last: e.clientX, moved: 0 }; row.setPointerCapture(e.pointerId); row.classList.add("dragging"); rowV = 0; });
   row.addEventListener("pointermove", e => {
     if (rd) { const dx = e.clientX - rd.last; rd.last = e.clientX; rd.moved += Math.abs(dx); rowV = dx; row.scrollLeft -= dx; return; }
     const c = e.target.closest(".clip"); if (!c || !fine || reduced) return;
@@ -347,7 +347,11 @@
     rd = null;
   };
   row.addEventListener("pointerup", rowUp); row.addEventListener("pointercancel", () => { rd = null; row.classList.remove("dragging"); });
-  row.addEventListener("click", e => { if (e.detail === 0 || e.pointerType === "touch") { const c = e.target.closest(".clip"); if (c) SA.openVideo(current, +c.dataset.i, $(".clip__media", c)); } });
+  /* a tap (or Enter on the keyboard) opens the clip; a mouse click already opened it on pointerup. iPhone's Safari
+     sends a tap as a plain click with no pointer type, so the tap is recognised by the pointerdown before it */
+  row.addEventListener("click", e => {
+    if (e.detail === 0 || e.pointerType === "touch" || rowPointer === "touch" || !rowPointer) { const c = e.target.closest(".clip"); if (c) SA.openVideo(current, +c.dataset.i, $(".clip__media", c)); }
+  });
   $("#binPrev").addEventListener("click", () => { row.scrollBy({ left: -row.clientWidth * 0.8, behavior: "smooth" }); sfx("whoosh", -1); });
   $("#binNext").addEventListener("click", () => { row.scrollBy({ left: row.clientWidth * 0.8, behavior: "smooth" }); sfx("whoosh", 1); });
   /* the clips curve away as they move off-centre. Only the clips in view (or next to it) sit in 3D; the rest lie flat
@@ -615,11 +619,14 @@
     const oCap = $(".orbit__cap", oStage), capNum = $("b", oCap), capTxt = $("span", oCap);
     cTitle.classList.add("orbit__title"); oWorld.prepend(cTitle);
     const capName = c => (c.ar && c.sub ? c.sub : c.name);
-    let U = 0, hovered = null;
+    /* each logo is laid out at the largest size it ever shows (KM = the perspective's biggest magnification, at the
+       front of the outer ring) and only ever scaled down from there, so it stays sharp at every size and the browser
+       can keep its drawing instead of redrawing it as it changes size every frame */
+    let U = 0, KM = 1, hovered = null;
     const sizeItem = it => {
       if (!U) return;
-      if (it.img) it.img.style.width = `${(it.share * U).toFixed(1)}px`;
-      else it.face.firstChild.style.fontSize = `${(U * (it.c.ar ? 0.1 : 0.085)).toFixed(1)}px`;
+      if (it.img) it.img.style.width = `${(it.share * U * KM).toFixed(1)}px`;
+      else it.face.firstChild.style.fontSize = `${(U * (it.c.ar ? 0.1 : 0.085) * KM).toFixed(1)}px`;
     };
     const oItems = D.clients.map((c, i) => {
       const li = document.createElement("li"); li.className = "orbit__it";
@@ -643,9 +650,7 @@
       P = clamp(Wf * (m ? 2.8 : 1.4), 1000, 3200);
       U = clamp(Wf * (m ? 0.28 : 0.14), 90, 205);
       CY = H * (m ? 0.44 : 0.46);
-      oStage.style.perspective = `${P.toFixed(0)}px`;
-      oStage.style.perspectiveOrigin = `50% ${CY.toFixed(1)}px`;
-      oStage.style.setProperty("--cy", `${CY.toFixed(1)}px`);
+      oStage.style.setProperty("--cy", `${CY.toFixed(1)}px`);           // (the camera P looks from here; see the tick)
       const spec = [
         { from: 0, to: 12, R: Wf * (m ? 0.5 : 0.34), tilt: m ? 17 : 11, w: TAU / 70 },
         { from: 12, to: oItems.length, R: Wf * (m ? 0.88 : 0.435), tilt: m ? 25 : 16.5, w: TAU / 125 }
@@ -654,6 +659,7 @@
       const frontY = g => { const t = g.tilt * Math.PI / 180; return g.R * Math.sin(t) * P / (P - g.R * Math.cos(t)); };
       const k = clamp((H - CY - U * 0.42 - 44) / frontY(spec[1]), 0.4, 1);
       spec.forEach((g, n) => Object.assign(oRings[n], { items: oItems.slice(g.from, g.to), R: g.R, tilt: g.tilt * k * Math.PI / 180, w: g.w }));
+      KM = Math.max(...oRings.map(g => P / (P - g.R * Math.cos(g.tilt))));
       oItems.forEach(sizeItem);
       /* faint dotted orbit paths, projected with the same camera */
       oPaths.setAttribute("viewBox", `0 0 ${W} ${H}`);
@@ -715,12 +721,20 @@
           const e = ease3((tr - 0.15 - it.i * 0.035) / 1.35), f = 0.12 + 0.88 * e;
           /* bright in front, fading and shrinking a little as they swing round the sides, faint behind the title */
           const o = (0.05 + 0.95 * Math.pow((c + 1) / 2, 3)) * clamp(e * 1.7);
-          it.li.style.transform = `translate3d(${(g.R * s * f).toFixed(1)}px,${(zr * sT * f).toFixed(1)}px,${(zr * cT * e - (1 - e) * 2800).toFixed(1)}px) scale(${(1 - 0.16 * s * s).toFixed(3)})`;
+          /* the camera's perspective, worked out here (a logo at depth z shows k times its size, k times as far
+             from the centre) instead of by the browser's 3D: the same picture without a 3D scene to sort and
+             composite every frame, which was most of the orbit's cost */
+          const z = zr * cT * e - (1 - e) * 2800, kp = P / (P - z);
+          it.z = z;
+          it.li.style.transform = `translate3d(${(g.R * s * f * kp).toFixed(1)}px,${(zr * sT * f * kp).toFixed(1)}px,0) scale(${((1 - 0.16 * s * s) * kp / KM).toFixed(4)})`;
           it.li.style.opacity = o.toFixed(3);
           const pe = o > 0.3; if (pe !== it.pe) { it.pe = pe; it.li.style.pointerEvents = pe ? "" : "none"; }
           if (k === 0 && e > 0.98 && c > best) { best = c; auto = it; }
         });
       });
+      /* nearer logos in front of farther ones, and the ones behind the centre behind the title (z-index 0) */
+      const order = oItems.slice().sort((p, q) => p.z - q.z), back = order.reduce((nb, it) => nb + (it.z < 0 ? 1 : 0), 0);
+      order.forEach((it, i) => { const zi = i < back ? i - back : i - back + 1; if (it.zi !== zi) { it.zi = zi; it.li.style.zIndex = zi; } });
       setCap(hovered || (best > 0.97 ? auto : null));
     });
   } else {

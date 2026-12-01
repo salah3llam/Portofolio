@@ -42,9 +42,21 @@
   }
   const src = (buf, loop) => { const s = ctx.createBufferSource(); s.buffer = buf; s.loop = !!loop; return s; };
 
+  /* iPhone: web audio counts as "ambient" sound, which the ring/silent switch mutes completely. Declaring it media
+     playback (Safari 17+) makes it play like a video does, switch or not */
+  const session = type => { try { if (navigator.audioSession && navigator.audioSession.type !== type) navigator.audioSession.type = type; } catch (e) {} };
+  /* Safari starts the sound a moment after the tap; sounds asked for in that moment are kept and play once it runs */
+  let resuming = false;
+  const resume = () => {
+    if (!ctx || ctx.state === "running" || resuming) return;
+    resuming = true;
+    const done = () => { resuming = false; };
+    try { const p = ctx.resume(); p && p.then ? p.then(done, done) : done(); } catch (e) { done(); }
+  };
   function boot() {
     if (ctx) return true;
     if (!AC) return false;
+    session("playback");
     try { ctx = new AC(); } catch (e) { return false; }
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -20; comp.knee.value = 18; comp.ratio.value = 3; comp.attack.value = 0.006; comp.release.value = 0.35;
@@ -143,10 +155,10 @@
     const gD = ctx.createGain(); gD.gain.value = 0; n3.connect(lpD); lpD.connect(gD); gD.connect(out);
     const rvD = ctx.createGain(); rvD.gain.value = 0.5; gD.connect(rvD); rvD.connect(verb);
     n1.start(); n2.start(0, 1.1); sb.start(); n3.start(0, 2.2);
-    return { lp, bp, gA, gB, gC, sub: sb, lpD, gD, level: 0, p: -1 };
+    return { lp, bp, gA, gB, gC, sub: sb, lpD, gD, level: 0, p: -1, at: -1 };
   }
 
-  let lastTick = 0, lastType = 0;
+  let lastTick = 0, lastType = 0, airAt = -1;
   const SND = {
     /* ---- UI: tiny and dry ---- */
     tick() {
@@ -255,16 +267,22 @@
     flip() { SND.possess(); }
   };
 
+  let raised = false;                                       // the master level is up
   function setOn(v) {
     on = !!v; store.set(on ? "1" : "0");
-    if (on && boot()) { ctx.resume(); out.gain.setTargetAtTime(VOL, now(), 0.08); }
-    else if (ctx) out.gain.setTargetAtTime(0, now(), 0.05);
+    if (on && boot()) { session("playback"); resume(); if (!raised) { raised = true; out.gain.setTargetAtTime(VOL, now(), 0.08); } }
+    else if (ctx) { raised = false; out.gain.setTargetAtTime(0, now(), 0.05); session("auto"); }
     window.dispatchEvent(new CustomEvent("sa:sound", { detail: { on } }));
   }
-  /* browsers only allow audio after a click or key press, so the saved choice resumes on the first one */
-  const unlock = () => { if (on && boot()) { if (ctx.state !== "running") ctx.resume(); out.gain.setTargetAtTime(VOL, now(), 0.08); } };
+  /* browsers only allow audio after a tap, click or key press, so the saved choice resumes on the first one. On an
+     iPhone only a finished tap counts (touchend / click), not the moment the finger lands */
+  const unlock = () => { if (on && boot()) { session("playback"); resume(); if (!raised) { raised = true; out.gain.setTargetAtTime(VOL, now(), 0.08); } } };
   addEventListener("pointerdown", unlock, { passive: true });
+  addEventListener("touchend", unlock, { passive: true });
+  addEventListener("click", unlock);
   addEventListener("keydown", unlock);
+  /* back from another app or a call (Safari then pauses the sound) */
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && on && ctx && ctx.state !== "running") resume(); });
 
   SA.sfx = {
     get on() { return on; },
@@ -272,12 +290,14 @@
     set: setOn,
     toggle() { setOn(!on); if (on) SND.blip(true); },
     play(name, ...args) {
-      if (!on || !ctx || ctx.state !== "running" || !SND[name]) return;
+      if (!on || !ctx || !SND[name] || (ctx.state !== "running" && !resuming)) return;
       try { SND[name](...args); } catch (e) {}
     },
     /* every frame: scroll velocity (px/frame) → a faint air everywhere (kept down in the hero, where the flight takes over) */
     scroll(v) {
       if (!on || !ctx || ctx.state !== "running") return;
+      /* the levels glide (80-120 ms), so 20 updates a second sound the same as 60 and cost a third */
+      if (now() - airAt < 0.045) return; airAt = now();
       const hp = SA.heroP || 0, inHero = hp > 0.002 && hp < 0.995;
       const s = Math.min(1, Math.abs(v) / 60);
       airGain.gain.setTargetAtTime(s > 0.06 ? s * 0.016 * (inHero ? 0.25 : 1) : 0, now(), 0.1);
@@ -291,8 +311,11 @@
       const target = zone * (0.12 + 0.88 * speed) * (0.35 + 0.65 * Math.min(1, p / 0.7)) * (1 - Math.max(0, (p - 0.9) / 0.1) * 0.7);
       fl.level += (target - fl.level) * (target > fl.level ? 0.12 : 0.03);
       if (fl.level < 0.0005 && target === 0 && fl.p === -2) return;
-      fl.p = fl.level < 0.0005 && target === 0 ? -2 : p;
-      const L = fl.level, t = now(), pp = p * p;
+      const quiet = fl.level < 0.0005 && target === 0, t = now();
+      if (!quiet && t - fl.at < 0.045) return;                 // 20 updates a second; each one glides 80-200 ms
+      fl.at = t;
+      fl.p = quiet ? -2 : p;
+      const L = fl.level, pp = p * p;
       fl.gA.gain.setTargetAtTime(L * 0.5, t, 0.08);
       fl.lp.frequency.setTargetAtTime(90 + 480 * pp + 180 * speed, t, 0.15);
       fl.gB.gain.setTargetAtTime(L * 0.06 * (0.3 + 0.7 * p), t, 0.1);

@@ -114,10 +114,10 @@
   precision highp float;
   in vec3 vW; in vec3 vN; out vec4 o;
   uniform vec3 uCam, uBase, uEmis, uLP[3], uLC[3];
-  uniform float uRough, uHover, uEnvRot, uEnvTilt;
+  uniform float uRough, uHover;
+  uniform mat3 uEnvM;      // the studio's turn and tilt, built once a frame on the CPU (not 20 sines and cosines per pixel)
   vec3 env(vec3 d){
-    float c=cos(uEnvRot), s=sin(uEnvRot); d = vec3(c*d.x - s*d.z, d.y, s*d.x + c*d.z);
-    float ct=cos(uEnvTilt), st=sin(uEnvTilt); d = vec3(d.x, ct*d.y - st*d.z, st*d.y + ct*d.z);
+    d = uEnvM * d;
     vec3 col = mix(vec3(0.012), vec3(0.07,0.068,0.066), smoothstep(-0.5,0.7,d.y));
     col += vec3(1.1)*exp(-pow((d.y-0.03)*24.,2.));
     col += vec3(3.2)*smoothstep(0.58,0.7,d.y)*smoothstep(0.95,0.45,abs(d.x));
@@ -130,8 +130,8 @@
   vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.,1.); }
   void main(){
     vec3 N = normalize(vN), V = normalize(uCam - vW), R = reflect(-V, N);
-    float nv = max(dot(N,V), 0.);
-    vec3 F = uBase + (1.-uBase)*pow(1.-nv, 5.);
+    float nv = max(dot(N,V), 0.), q = 1.-nv, q2 = q*q;
+    vec3 F = uBase + (1.-uBase)*(q2*q2*q);
     vec3 e = env(R);
     vec3 eb = (env(normalize(R+vec3(uRough,0,0)))+env(normalize(R-vec3(uRough,0,0)))+env(normalize(R+vec3(0,uRough,0)))+env(normalize(R-vec3(0,uRough,0))))*0.25;
     vec3 col = mix(e, eb, 0.55)*F;
@@ -141,7 +141,7 @@
       float att = 1./(1.+0.25*dist*dist);
       col += uLC[i]*(pow(max(dot(N,H),0.),110.)*7.*F + max(dot(N,L),0.)*0.06*uBase)*att;
     }
-    col += vec3(1.,0.13,0.06)*pow(1.-nv, 2.5)*uHover*2.2;
+    if (uHover > 0.) col += vec3(1.,0.13,0.06)*pow(q, 2.5)*uHover*2.2;
     col += uEmis;
     o = vec4(pow(aces(col), vec3(1./2.2)), 1.);
   }`;
@@ -158,9 +158,10 @@
   void main(){
     vec2 p = (vUv-0.5)*vec2(uAsp,1.); vec2 m = (uM-0.5)*vec2(uAsp,1.);
     vec3 col = vec3(0.027);
-    col += vec3(0.42,0.04,0.025)*exp(-dot(p-m,p-m)*2.6)*0.38*(1.-uFly);
-    col += vec3(0.55,0.06,0.03)*exp(-pow(p.x*6.,2.))*smoothstep(0.75,-0.2,p.y)*0.10*(1.+uPulse*3.);
-    col += vec3(0.5,0.05,0.03)*exp(-dot(p,p)*(4.-uFly*3.))*uFly*0.26;
+    if (uFly < 1.) col += vec3(0.42,0.04,0.025)*exp(-dot(p-m,p-m)*2.6)*0.38*(1.-uFly);     // (a term that is 0 is skipped)
+    float px = p.x*6.;
+    col += vec3(0.55,0.06,0.03)*exp(-px*px)*smoothstep(0.75,-0.2,p.y)*0.10*(1.+uPulse*3.);
+    if (uFly > 0.) col += vec3(0.5,0.05,0.03)*exp(-dot(p,p)*(4.-uFly*3.))*uFly*0.26;
     col *= 1. - dot(p,p)*0.35;
     o = vec4(col,1.);
   }`;
@@ -186,27 +187,41 @@
 
   /* the portal: up close the playhead splits open into a rift of light. Its two edges burn white-hot, a few faint
      strands hang beside them, and inside it the canvas turns transparent onto the showreel waiting behind.
-     Drawn in screen space (uCx = where the line is on screen); light is added, the hole lowers the alpha. */
-  const PORTAL_FS = `#version 300 es
+     Drawn in screen space (x = where the line is on screen); light is added, the hole lowers the alpha.
+     Two light passes instead of one heavy one: the hole (a single smoothstep), then the strands — each side's six,
+     drawn only in the band of screen around them, with everything that doesn't change per pixel (where each strand
+     sits, how wide, how bright, its colour and shimmer) worked out once a frame on the CPU. The old single pass ran
+     all 12 strands' hashes, powers, exps and sines on every pixel of the screen. */
+  const HOLE_FS = `#version 300 es
   precision highp float; in vec2 vUv; out vec4 o;
-  uniform float uCx, uGap, uFan, uOn, uT, uHole;
-  float h1(float n){ return fract(sin(n * 127.1) * 43758.5453); }
+  uniform float uCx, uGap, uHole;
+  void main(){ float dx = vUv.x * 2. - 1. - uCx; o = vec4(0., 0., 0., uHole * (1. - smoothstep(uGap * 0.8, uGap + 0.002, abs(dx)))); }`;
+  const STRAND_FS = `#version 300 es
+  precision highp float; in vec2 vUv; out vec4 o;
+  uniform vec4 uS[6];     // per strand: x on screen, width, share of soft bloom, brightness
+  uniform vec4 uC[6];     // per strand: colour, shimmer frequency
+  uniform float uPh[6];   // per strand: shimmer phase (moves with time)
   void main(){
-    float x = vUv.x * 2. - 1., y = vUv.y * 2. - 1., dx = x - uCx;
-    float hole = uHole * (1. - smoothstep(uGap * 0.8, uGap + 0.002, abs(dx)));
+    float x = vUv.x * 2. - 1., y = vUv.y * 2. - 1.;
     vec3 col = vec3(0.);
-    for (int i = 0; i < 12; i++) {
-      float fi = float(i), edge = i < 2 ? 1. : 0., side = mod(fi, 2.) < 1. ? -1. : 1.;
-      float pos = uCx + side * (uGap + (1. - edge) * pow(h1(fi + 3.), 1.3) * uFan);
-      float w = edge > 0. ? 0.006 : 0.0015 + h1(fi + 9.) * 0.004;
-      float d = (x - pos) / w;
-      float a = exp(-d * d) + exp(-d * d * 0.02) * (edge > 0. ? 0.22 : 0.06);          // core + soft bloom
-      float shimmer = 0.7 + 0.3 * sin(y * (2. + h1(fi) * 5.) + uT * (1.2 + h1(fi + 1.) * 1.6) + fi * 1.7);
-      float br = (edge > 0. ? 1.1 : 0.18 + h1(fi + 5.) * 0.3) * shimmer;
-      col += mix(vec3(1., 0.17, 0.1), vec3(1., 0.86, 0.78), edge > 0. ? 0.6 : h1(fi + 7.) * 0.35) * a * br;
+    for (int i = 0; i < 6; i++) {
+      float d = (x - uS[i].x) / uS[i].y;
+      if (abs(d) > 24.) continue;                                             // beyond this it adds nothing visible
+      float dd = d * d;
+      float a = exp(-dd) + exp(-dd * 0.02) * uS[i].z;                         // core + soft bloom
+      col += uC[i].rgb * a * uS[i].w * (0.7 + 0.3 * sin(y * uC[i].w + uPh[i]));
     }
-    o = vec4(col * uOn, hole);
+    o = vec4(col, 0.);
   }`;
+  /* the strands' fixed character (the same hash the shader used to run per pixel) */
+  const h1 = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+  const STRANDS = Array.from({ length: 12 }, (_, i) => {
+    const edge = i < 2, k = edge ? 0.6 : h1(i + 7) * 0.35;
+    return { i, side: i % 2 ? 1 : -1, slot: i >> 1, f: edge ? 0 : Math.pow(h1(i + 3), 1.3), w: edge ? 0.006 : 0.0015 + h1(i + 9) * 0.004,
+      bloom: edge ? 0.22 : 0.06, br: edge ? 1.1 : 0.18 + h1(i + 5) * 0.3, freq: 2 + h1(i) * 5, speed: 1.2 + h1(i + 1) * 1.6,
+      col: [1, 0.17 + 0.69 * k, 0.1 + 0.68 * k] };
+  });
+  const SU = new Float32Array(24), SC = new Float32Array(24), SP = new Float32Array(6);
 
   /* ---------------- the scene ---------------- */
   function hero() {
@@ -252,8 +267,9 @@
     }
     const dust = mesh(gl, dustP, { aP: [dp, 3], aS: [ds, 1] }); dust.count = N;
 
-    const portalP = program(gl, BG_VS, PORTAL_FS);
-    const portalQ = mesh(gl, portalP, { aQ: [quad, 2] }); portalQ.count = 6;
+    const holeP = program(gl, BG_VS, HOLE_FS), strandP = program(gl, BG_VS, STRAND_FS);
+    const holeQ = mesh(gl, holeP, { aQ: [quad, 2] }), strandQ = mesh(gl, strandP, { aQ: [quad, 2] });
+    const envM = new Float32Array(9);
 
     const CAMZ = 11;
     const DZ = [1.6, -1.0, 2.6, 3.6, 2.2, -0.6, 0.8, 4.4];                 // how far each clip floats toward you as you fly in
@@ -453,11 +469,17 @@
       gl.bindVertexArray(dust.vao); gl.drawArrays(gl.POINTS, 0, dust.count);
 
       gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.CULL_FACE);                     // the pieces are closed solids: their far faces never show, so skip them
       gl.useProgram(chrome.p);
       gl.uniformMatrix4fv(chrome.u("uView"), false, view); gl.uniformMatrix4fv(chrome.u("uProj"), false, proj);
       gl.uniform3f(chrome.u("uCam"), camX, camY, camZ);
       gl.uniform3fv(chrome.u("uLP"), LP); gl.uniform3fv(chrome.u("uLC"), LC);
-      gl.uniform1f(chrome.u("uEnvRot"), mouse.x * 1.1 * calm + t * 0.06 + spinY * 0.3); gl.uniform1f(chrome.u("uEnvTilt"), mouse.y * 0.4 * calm);
+      {                                                                  // the studio's turn, then its tilt, as one matrix
+        const er = mouse.x * 1.1 * calm + t * 0.06 + spinY * 0.3, et = mouse.y * 0.4 * calm;
+        const c = Math.cos(er), s = Math.sin(er), ct = Math.cos(et), st = Math.sin(et);
+        envM[0] = c; envM[1] = -st * s; envM[2] = ct * s; envM[3] = 0; envM[4] = ct; envM[5] = st; envM[6] = -s; envM[7] = -st * c; envM[8] = ct * c;
+        gl.uniformMatrix3fv(chrome.u("uEnvM"), false, envM);
+      }
       /* the three tracks of the rough cut */
       const rf = 1 - inOut(clamp01((it - 1.85) / 0.6));
       if (rf > 0.001) {
@@ -488,6 +510,7 @@
         });
       }
 
+      gl.disable(gl.CULL_FACE);
       /* glows (fake bloom) */
       gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE); gl.depthMask(false);
       gl.useProgram(glowP.p);
@@ -502,18 +525,64 @@
       }
       if (strands > 0.001 || gate > 0.001) {   // the portal: light along the rift's edges + a hole through to the showreel
         const vz = Math.max(0.02, camZ - phWorld[2]), cx = (1 / Math.tan(fov / 2) / asp) * (phWorld[0] - camX) / vz;
+        const gap = 0.004 + gate * 1.1, fan = 0.03 + 0.3 * gate, hole = sstep(0, 0.02, gate);
         gl.disable(gl.DEPTH_TEST);
-        gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA);
-        gl.useProgram(portalP.p);
-        gl.uniform1f(portalP.u("uCx"), cx); gl.uniform1f(portalP.u("uGap"), 0.004 + gate * 1.1); gl.uniform1f(portalP.u("uFan"), 0.03 + 0.3 * gate);
-        gl.uniform1f(portalP.u("uOn"), strands); gl.uniform1f(portalP.u("uT"), t); gl.uniform1f(portalP.u("uHole"), sstep(0, 0.02, gate));
-        gl.bindVertexArray(portalQ.vao); gl.drawArrays(gl.TRIANGLES, 0, 6);
+        gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA);   // light adds, the hole lowers the alpha
+        gl.enable(gl.SCISSOR_TEST);
+        const band = (lo, hi) => {                                       // only this stretch of the screen (x in -1..1)
+          lo = Math.max(-1, lo); hi = Math.min(1, hi); if (hi <= lo) return false;
+          const x0 = Math.floor((lo + 1) / 2 * size.w), x1 = Math.ceil((hi + 1) / 2 * size.w);
+          gl.scissor(x0, 0, Math.max(1, x1 - x0), size.h); return true;
+        };
+        if (hole > 0 && band(cx - gap - 0.004, cx + gap + 0.004)) {
+          gl.useProgram(holeP.p);
+          gl.uniform1f(holeP.u("uCx"), cx); gl.uniform1f(holeP.u("uGap"), gap); gl.uniform1f(holeP.u("uHole"), hole);
+          gl.bindVertexArray(holeQ.vao); gl.drawArrays(gl.TRIANGLES, 0, 6);
+        }
+        if (strands > 0.001) {
+          gl.useProgram(strandP.p); gl.bindVertexArray(strandQ.vao);
+          for (const side of [-1, 1]) {
+            let lo = 9, hi = -9;
+            for (const s of STRANDS) {
+              if (s.side !== side) continue;
+              const j = s.slot, pos = cx + side * (gap + s.f * fan);
+              SU[j * 4] = pos; SU[j * 4 + 1] = s.w; SU[j * 4 + 2] = s.bloom; SU[j * 4 + 3] = s.br * strands;
+              SC[j * 4] = s.col[0]; SC[j * 4 + 1] = s.col[1]; SC[j * 4 + 2] = s.col[2]; SC[j * 4 + 3] = s.freq;
+              SP[j] = (t * s.speed + s.i * 1.7) % (Math.PI * 2);
+              lo = Math.min(lo, pos); hi = Math.max(hi, pos);
+            }
+            if (!band(lo - 0.15, hi + 0.15)) continue;                    // 0.15 = 24 widths of the widest strand
+            gl.uniform4fv(strandP.u("uS"), SU); gl.uniform4fv(strandP.u("uC"), SC); gl.uniform1fv(strandP.u("uPh"), SP);
+            gl.drawArrays(gl.TRIANGLES, 0, 6);
+          }
+        }
+        gl.disable(gl.SCISSOR_TEST);
         gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
         gl.useProgram(glowP.p); gl.bindVertexArray(glowQ.vao);
       }
       if (hoverIdx >= 0) { gl.uniform3f(glowP.u("uCol"), 1, 0.95, 0.9); gl.uniform3fv(glowP.u("uC"), LP.slice(0, 3)); gl.uniform2f(glowP.u("uS"), 0.35, 0.35); gl.uniform1f(glowP.u("uI"), 0.25); gl.drawArrays(gl.TRIANGLES, 0, 6); }
       gl.depthMask(true);
     }
+    /* every program drawn once, invisibly (into one corner pixel) with the blending it is drawn with later: a phone
+       builds each program's GPU pipeline the first time it is used, and that would stall the frame where it first
+       shows (the playhead's glow in the intro, the rift at the line) */
+    (() => {
+      gl.viewport(0, 0, size.w, size.h);
+      gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1);
+      gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+      gl.useProgram(bgP.p); gl.bindVertexArray(bgQ.vao); gl.drawArrays(gl.TRIANGLES, 0, 6);
+      gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
+      gl.useProgram(dustP.p); gl.bindVertexArray(dust.vao); gl.drawArrays(gl.POINTS, 0, 1);
+      gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST);
+      gl.useProgram(chrome.p); gl.bindVertexArray(line.vao); gl.drawElements(gl.TRIANGLES, line.count, gl.UNSIGNED_SHORT, 0);
+      gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE); gl.depthMask(false);
+      gl.useProgram(glowP.p); gl.bindVertexArray(glowQ.vao); gl.drawArrays(gl.TRIANGLES, 0, 6);
+      gl.disable(gl.DEPTH_TEST); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA);
+      gl.useProgram(holeP.p); gl.bindVertexArray(holeQ.vao); gl.drawArrays(gl.TRIANGLES, 0, 6);
+      gl.useProgram(strandP.p); gl.bindVertexArray(strandQ.vao); gl.drawArrays(gl.TRIANGLES, 0, 6);
+      gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST);
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    })();
     const start = () => { if (!running && visible) { running = true; requestAnimationFrame(frame); } };
     new IntersectionObserver(es => { visible = es[0].isIntersecting; start(); }, { rootMargin: "100px" }).observe(canvas);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) start(); });
